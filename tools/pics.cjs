@@ -50,7 +50,7 @@ async function main() {
   let browser;
   try {
     const { chromium } = require(process.env.PLAYWRIGHT_CORE);
-    browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+    browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--no-sandbox'] });
     const records = [];
     for (const width of o.widths) for (const route of routes) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
