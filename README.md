@@ -29,6 +29,7 @@ From a source checkout, `cargo build --release` produces
 | `xrml serve [PATH]` | Serve the project's source |
 | `xrml build [PATH]` | Export a static site into `dist` |
 | `xrml check [PATH]` | Diagnose template and configuration errors |
+| `nix run .#pics` | Build the project and capture page screenshots |
 | `xrml version` | Report the executable's version |
 | `xrml help` | Show options and usage |
 
@@ -56,6 +57,13 @@ myapp/
 templates, routing and rendering behavior. Endpoints render HRML templates or
 return file content; they do not execute Python. Keep those contracts there
 rather than repeating them in installation instructions.
+
+`nix run .#pics` builds the project and captures each static page route at 1440px
+and 390px into `dist-pics/`. The directory contains PNGs, `manifest.json`, and
+an `index.html` contact sheet. Use `--project DIR`, `--out DIR`, `--widths 1280,640`,
+`--routes /,/about`, and `--strict` to adjust it. `--strict` fails on non-200
+responses or horizontal overflow. Dynamic routes are skipped, and component
+isolation is not supported because component props are not inferable.
 
 For development, run `xrml dev` from the project directory. For source serving,
 run `xrml serve`; for static hosting, publish the output of `xrml build`.

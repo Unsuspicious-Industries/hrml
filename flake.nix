@@ -40,9 +40,23 @@
         default = xrml;
       };
 
-      apps.${system}.default = {
-        type = "app";
-        program = "${self.packages.${system}.xrml}/bin/xrml";
+      apps.${system} = {
+        default = {
+          type = "app";
+          program = "${self.packages.${system}.xrml}/bin/xrml";
+        };
+        pics = {
+          type = "app";
+          meta.description = "Build a project and capture page screenshots with pinned Chromium";
+          program = "${pkgs.writeShellScript "xrml-pics" ''
+            set -eu
+            export PLAYWRIGHT_CORE=${pkgs.playwright-driver}
+            export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers-chromium}
+            export XRML_BIN=${self.packages.${system}.xrml}/bin/xrml
+            export XRML_VERSION=${self.packages.${system}.xrml.version}
+            exec ${pkgs.nodejs}/bin/node ${self}/tools/pics.cjs "$@"
+          ''}";
+        };
       };
 
       devShells.${system}.default = pkgs.mkShell {
