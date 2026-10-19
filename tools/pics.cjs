@@ -41,7 +41,8 @@ async function main() {
     const route = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = path.join(root, 'dist', route === '/' ? 'index.html' : route.replace(/^\//, ''), route !== '/' ? 'index.html' : '');
     const candidate = route === '/' ? path.join(root, 'dist/index.html') : path.join(root, 'dist', route.replace(/^\//, ''));
-    const target = fs.existsSync(candidate) && fs.statSync(candidate).isDirectory() ? path.join(candidate, 'index.html') : candidate;
+    const htmlFile = `${candidate}.html`;
+    const target = fs.existsSync(candidate) && fs.statSync(candidate).isDirectory() ? path.join(candidate, 'index.html') : fs.existsSync(htmlFile) ? htmlFile : candidate;
     if (!target.startsWith(path.join(root, 'dist')) || !fs.existsSync(target)) { res.writeHead(404).end('Not found'); return; }
     const ext = path.extname(target); res.setHeader('content-type', ext === '.css' ? 'text/css' : ext === '.js' ? 'text/javascript' : 'text/html'); fs.createReadStream(target).pipe(res);
   });
