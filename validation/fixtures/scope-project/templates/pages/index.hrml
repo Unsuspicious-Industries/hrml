@@ -1,0 +1,10 @@
+<?styles?>
+
+<?scope mode="corporate"?>
+  <p class="outer">outer: corporate ground <demo-badge label="outer badge"/></p>
+
+  <?scope mode="functional"?>
+    <p class="inner">inner: functional accent <demo-badge label="inner badge" tone="loud"/></p>
+  <?/scope?>
+
+<?/scope?>

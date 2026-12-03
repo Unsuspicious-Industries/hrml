@@ -25,13 +25,46 @@
 
 use std::collections::BTreeSet;
 
-/// One offending declaration: the property, the literal, and the 1-based line
-/// it sits on.
+/// How a finding acts at build time. Colour literals are `Error`s (a bypass
+/// of the token system ships a colour no palette chose). The scope-safety
+/// findings start as `Warning`s: the contract stages their enforcement
+/// ("Scope-safety lint, warn-only, then clean usi-ui components"), and the
+/// component libraries that would fail are not this repository's to edit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+/// One offending declaration or selector: the property (for selectors, the
+/// pseudo-property `selector`), the offending text, the 1-based line it sits
+/// on, and how the build acts on it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
     pub line: usize,
     pub property: String,
     pub literal: String,
+    pub severity: Severity,
+}
+
+impl Finding {
+    pub fn error(line: usize, property: String, literal: String) -> Self {
+        Self {
+            line,
+            property,
+            literal,
+            severity: Severity::Error,
+        }
+    }
+
+    pub fn warning(line: usize, property: String, literal: String) -> Self {
+        Self {
+            line,
+            property,
+            literal,
+            severity: Severity::Warning,
+        }
+    }
 }
 
 /// Colour keywords that carry no palette meaning and are always permitted:
@@ -118,15 +151,149 @@ pub fn color_literals(css: &str) -> Vec<Finding> {
         let value = rest.split(';').next().unwrap_or(rest);
 
         for literal in literals_in_value(value) {
-            findings.push(Finding {
-                line: line_no,
-                property: property.to_string(),
+            findings.push(Finding::error(
+                line_no,
+                property.to_string(),
                 literal,
-            });
+            ));
         }
     }
 
     findings
+}
+
+/// Scope-safety findings in a stylesheet's selectors. A component cannot
+/// know where it will be embedded, so its selectors may not reach past its
+/// own markup:
+///
+/// * a **bare element selector** (`h2 {…}`, `section + section`) restyles
+///   every guest subtree, not just the component's own;
+/// * an **`#id` selector** binds the component to one instance's id, which a
+///   scope re-prefixes;
+/// * a **mode name in a selector** (`[data-usi-mode="console"] …`) hard-codes
+///   a mode difference that belongs in a token;
+/// * `:root`/`html`/`body` are element selectors at their most global.
+///
+/// All of these are `Warning`s for now (see `Severity`). The parse is
+/// deliberately shallow: a *selector line* is a line containing `{`, and the
+/// selector is everything before the brace. Attribute values are stripped
+/// before the `#` check so `[href="#top"]` is not an id selector.
+pub fn selector_issues(css: &str) -> Vec<Finding> {
+    let stripped = strip_comments(css);
+    let mut findings = Vec::new();
+    for (index, raw_line) in stripped.lines().enumerate() {
+        let line_no = index + 1;
+        let line = raw_line.trim();
+        if !line.contains('{') {
+            continue; // declarations, continuations, closing braces
+        }
+        let selector = line.split('{').next().unwrap_or("").trim();
+        if selector.is_empty() || selector.starts_with('@') {
+            continue; // at-rules handled by viewport_media; nested selectors covered when their own line carries {
+        }
+        // An id selector anywhere in a compound, except inside [...] where a
+        // `#` is just an attribute value.
+        let without_attrs = strip_bracket_groups(selector);
+        let has_id_selector = without_attrs.contains('#');
+        let has_mode_selector = selector.contains("data-usi-mode");
+        for part in selector.split(',') {
+            let part = part.trim();
+            if part.is_empty() {
+                continue;
+            }
+            // First simple selector of the first compound: what the rule
+            // attaches to before any descendant combinator narrows it.
+            let first = part.split([' ', '>', '+', '~']).next().unwrap_or("").trim();
+            let bare_element = !first.is_empty()
+                && !first.starts_with(['.', '#', '[', ':', '*', '&'])
+                && first
+                    .chars()
+                    .next()
+                    .map(|c| c.is_ascii_alphabetic() || c == '_')
+                    .unwrap_or(false);
+            let global_element = matches!(first, "html" | "body") || part.contains(":root");
+            if has_id_selector {
+                findings.push(Finding::warning(
+                    line_no,
+                    "selector".to_string(),
+                    format!("#id selector: {}", part),
+                ));
+                break;
+            }
+            if has_mode_selector {
+                findings.push(Finding::warning(
+                    line_no,
+                    "selector".to_string(),
+                    format!("mode name in selector: {}", part),
+                ));
+                break;
+            }
+            if global_element {
+                findings.push(Finding::warning(
+                    line_no,
+                    "selector".to_string(),
+                    format!("global element selector: {}", part),
+                ));
+                break;
+            }
+            if bare_element {
+                findings.push(Finding::warning(
+                    line_no,
+                    "selector".to_string(),
+                    format!("bare element selector: {}", part),
+                ));
+                break;
+            }
+        }
+    }
+    findings
+}
+
+/// Viewport-conditional `@media` blocks in a stylesheet. A component sized
+/// against the viewport breaks the moment it is embedded in a pane: the
+/// contract requires container queries (`@container`) instead. Warned, not
+/// errored, while the existing component libraries convert.
+pub fn viewport_media(css: &str) -> Vec<Finding> {
+    let stripped = strip_comments(css);
+    let mut findings = Vec::new();
+    for (index, raw_line) in stripped.lines().enumerate() {
+        let line = raw_line.trim();
+        let is_media = line.starts_with("@media") && line.contains('{');
+        let viewport_condition = line.contains("width")
+            || line.contains("height")
+            || line.contains("aspect-ratio")
+            || line.contains("orientation")
+            || line.contains("resolution");
+        if is_media && viewport_condition {
+            findings.push(Finding::warning(
+                index + 1,
+                "at-rule".to_string(),
+                format!("viewport @media: {}", line.trim_end_matches('{').trim()),
+            ));
+        }
+    }
+    findings
+}
+
+/// Remove `[...]` groups, so a `#` inside an attribute value is not read as
+/// an id selector. Unbalanced brackets are returned unchanged - the shallow
+/// parse owes no repair to malformed CSS.
+fn strip_bracket_groups(selector: &str) -> String {
+    let mut out = String::with_capacity(selector.len());
+    let mut depth: usize = 0;
+    for c in selector.chars() {
+        match c {
+            '[' => {
+                depth += 1;
+            }
+            ']' => {
+                depth = depth.saturating_sub(1);
+            }
+            _ if depth > 0 => {}
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 /// The colour literals inside one declaration value.
@@ -282,5 +449,66 @@ mod tests {
         let blocks = style_blocks(src);
         assert_eq!(blocks.len(), 1);
         assert!(blocks[0].1.contains("color: red"));
+    }
+
+    // --- scope safety ---
+
+    fn selector_findings(css: &str) -> Vec<String> {
+        selector_issues(css)
+            .into_iter()
+            .map(|f| f.literal)
+            .collect()
+    }
+
+    #[test]
+    fn flags_bare_element_selectors() {
+        assert_eq!(selector_findings("h2 { color: var(--ink); }").len(), 1);
+        assert_eq!(selector_findings("section + section { margin: 0; }").len(), 1);
+        assert_eq!(selector_findings(".btn-primary:hover { }"), Vec::<String>::new());
+        assert_eq!(selector_findings("[aria-selected=\"true\"] { }"), Vec::<String>::new());
+        assert_eq!(selector_findings("* { box-sizing: border-box; }"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn flags_id_selectors_but_not_attribute_values() {
+        assert_eq!(selector_findings("#main .row { }"), vec!["#id selector: #main .row"]);
+        // A `#` inside an attribute value is not an id selector (and a bare
+        // element like `a` is its own finding, not an id one).
+        assert!(selector_findings(".link[href=\"#top\"] { }").is_empty());
+    }
+
+    #[test]
+    fn flags_mode_names_and_global_elements_in_selectors() {
+        assert_eq!(
+            selector_findings("[data-usi-mode=\"console\"] .card { }").len(),
+            1
+        );
+        assert_eq!(selector_findings(":root { --ink: red; }").len(), 1);
+        assert_eq!(selector_findings("html, body { margin: 0; }").len(), 1);
+        assert!(selector_findings(".a .b { }").is_empty());
+    }
+
+    #[test]
+    fn scope_safety_findings_are_warnings() {
+        for finding in selector_issues("h2 { } #x { }") {
+            assert_eq!(finding.severity, Severity::Warning);
+        }
+    }
+
+    #[test]
+    fn flags_viewport_media_but_not_other_media() {
+        let findings = viewport_media("@media (max-width: 768px) { .a { } }");
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::Warning);
+        assert!(viewport_media("@media print { .a { } }").is_empty());
+        // A declaration mentioning width on a non-@media line is not a hit.
+        assert!(viewport_media(".a { max-width: 10rem; }").is_empty());
+    }
+
+    #[test]
+    fn color_literals_are_errors() {
+        let findings = color_literals("a { color: #fff; }");
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::Error);
     }
 }

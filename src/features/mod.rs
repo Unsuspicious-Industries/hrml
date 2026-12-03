@@ -1,3 +1,4 @@
+pub mod builtin_tags;
 pub mod data;
 pub mod latex;
 pub mod markdown;
@@ -14,5 +15,5 @@ pub use data::{load_data_dir, load_data_file};
 pub use latex::{render_latex_block, render_latex_inline, render_math_delimiters};
 #[allow(unused_imports)]
 pub use markdown::{render_markdown, render_markdown_with_frontmatter, render_mdx_with_math};
-pub use tags::{BlockTagHandler, TagRegistry, VoidTagHandler};
+pub use tags::{BlockTagHandler, TagCtx, TagOutput, TagRegistry, VoidTagHandler};
 pub use text::{excerpt, slugify};

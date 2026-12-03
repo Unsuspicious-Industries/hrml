@@ -1,0 +1,3 @@
+# The scope fixture project: two nested scopes over the demo plugin's modes.
+[plugins]
+demo = "../demo-plugin"

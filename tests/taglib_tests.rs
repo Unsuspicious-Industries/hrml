@@ -41,42 +41,72 @@ fn test_meta_tag_library_tags_render() {
     assert!(html.contains("href=\"https://example.com\""), "{}", html);
 }
 
-fn custom_stamp(attrs: &BTreeMap<String, String>) -> Result<String, String> {
-    let value = attrs.get("value").cloned().unwrap_or_default();
-    Ok(format!("<span class=\"stamp\">{}</span>", value))
-}
-
-fn custom_wrap(attrs: &BTreeMap<String, String>, inner: &str) -> Result<String, String> {
-    let class = attrs
-        .get("class")
-        .cloned()
-        .unwrap_or_else(|| "box".to_string());
-    Ok(format!("<div class=\"{}\">{}</div>", class, inner))
-}
-
+// Handlers are `Arc<dyn Fn(&TagCtx, attrs) -> Result<TagOutput, String>>`
+// closures: they can carry state, and text output is escaped by the engine
+// (the old `fn`-pointer-with-raw-output API is gone).
 #[test]
 fn test_extendable_tag_registry_custom_tags() {
+    use xrml::features::{TagCtx, TagOutput};
+    use std::sync::Arc;
+
     let dir = setup("registry");
     fs::write(
         format!("{}/pages/index.hrml", dir),
         r#"<?stamp value="hello"?>
-<?wrap class="fancy"?><p>inside</p></?wrap?>"#,
+<?wrap class="fancy"?><p>inside</p></?wrap?>
+<?stamp value="<script>"?>"#,
     )
     .unwrap();
 
+    // A handler closing over state: the stamp counter is captured, not global.
+    let stamps = std::sync::atomic::AtomicU32::new(0);
     let mut engine = Engine::new(&dir);
-    engine.register_void_tag("stamp", custom_stamp);
-    engine.register_block_tag("wrap", custom_wrap);
+    engine.register_void_tag(
+        "stamp",
+        Arc::new(move |_ctx: &TagCtx, attrs: &BTreeMap<String, String>| {
+            stamps.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let value = attrs.get("value").cloned().unwrap_or_default();
+            Ok(TagOutput::Text(format!("stamped:{}", value)))
+        }),
+    );
+    engine.register_block_tag(
+        "wrap",
+        Arc::new(
+            |_ctx: &TagCtx, attrs: &BTreeMap<String, String>, inner: &xrml::oxml::ONode| {
+                let class = attrs
+                    .get("class")
+                    .cloned()
+                    .unwrap_or_else(|| "box".to_string());
+                Ok(TagOutput::Nodes(
+                    xrml::oxml::ContentBuilder::new(xrml::oxml::ElemTag::content("div"))
+                        .class(class)
+                        .child(inner.clone())
+                        .build(),
+                ))
+            },
+        ),
+    );
 
     let html = engine.render("pages/index.hrml", &json!({})).unwrap();
+    // Text output is escaped, not injected raw: `<script>` must not survive.
     assert!(
-        html.contains("<span class=\"stamp\">hello</span>"),
+        html.contains("stamped:hello"),
+        "{}",
+        html
+    );
+    assert!(
+        !html.contains("<script>"),
+        "handler text output must be escaped: {}",
+        html
+    );
+    assert!(
+        html.contains("&lt;script&gt;"),
         "{}",
         html
     );
     assert!(
         html.contains("<div class=\"fancy\"><p>inside</p></div>"),
-        "{}",
+        "block handler embeds rendered children: {}",
         html
     );
 }

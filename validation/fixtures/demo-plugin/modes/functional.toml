@@ -1,0 +1,12 @@
+# The functional mode: dark neutral, accent on action only.
+ground = "#141414"
+surface = "#1e1e1e"
+ink = "#e8e8e8"
+ink_dim = "#9a9a9a"
+rule = "#2e2e2e"
+accent = "#00c8ff"
+ok = "#4ade80"
+warn = "#facc15"
+bad = "#ff2d78"
+radius = "0"
+color_scheme = "dark"

@@ -67,7 +67,20 @@ pub fn load_project_with_plugins(
     let mut project = Project::new(config).with_base_path(path);
     load_dir_into_project(&mut project, &templates_path, &templates_path, palette)?;
     project.register_plugin_tags(path)?;
+    let apply = palette_apply(palette);
+    project.load_plugin_templates(apply.as_deref())?;
+    project.load_out_of_tree_components(apply.as_deref())?;
     Ok(project)
+}
+
+/// The palette as the substitution closure the project loader takes. The
+/// error is re-wrapped with the CLI's prefix so its source stays findable.
+fn palette_apply(palette: Option<&Palette>) -> Option<Box<dyn Fn(&str) -> Result<String, String>>> {
+    palette.map(|p| {
+        let p = p.clone();
+        Box::new(move |content: &str| p.apply(content).map_err(|e| format!("palette: {e}")))
+            as Box<dyn Fn(&str) -> Result<String, String>>
+    })
 }
 
 fn load_dir_into_project(
@@ -212,6 +225,9 @@ pub fn check_project(
     let mut project = Project::new(config.clone()).with_base_path(path);
     load_dir_into_project(&mut project, &templates_path, &templates_path, palette)?;
     project.register_plugin_tags(path)?;
+    let apply = palette_apply(palette);
+    project.load_plugin_templates(apply.as_deref())?;
+    project.load_out_of_tree_components(apply.as_deref())?;
     project.parse_all().map_err(|e| e.to_string())?;
 
     let mut errors = 0;

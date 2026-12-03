@@ -1,10 +1,12 @@
 use crate::config::Config;
+use crate::plugins::{PluginManifest, TagKind};
 use crate::template::resolve::{self, extract_load_targets};
 use crate::template::{
     Engine, Node, TemplateAst, TemplateError, TemplateErrorPhase, TemplateResult,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 #[derive(Clone)]
 pub struct HrFile {
@@ -46,6 +48,57 @@ pub struct Project {
     /// "picked a colour".
     pub style_findings: Vec<(String, crate::lint::Finding)>,
     engine: Engine,
+    /// Loaded plugins, in `[plugins]` order: manifest + resolved directory.
+    /// The CLI reads this to load the plugins' template files and static
+    /// assets into the project/build; the project itself only needs the
+    /// component prefixes for `is_component_file`.
+    pub plugins: Vec<LoadedPlugin>,
+    /// Tag names already registered, so two plugins claiming one name is a
+    /// loud error instead of a silent last-writer-wins.
+    registered_tags: std::collections::BTreeSet<String>,
+}
+
+/// A plugin that loaded successfully.
+#[derive(Clone, Debug)]
+pub struct LoadedPlugin {
+    pub manifest: PluginManifest,
+    /// Absolute directory the manifest was loaded from.
+    pub dir: PathBuf,
+    /// Project-relative path prefixes under which the plugin's component
+    /// files live in `files` (e.g. `"components"` for an unmounted plugin,
+    /// `"usi/components"` for `mount = "usi"`).
+    pub component_prefixes: Vec<String>,
+}
+
+impl LoadedPlugin {
+    /// The project-relative key a plugin template file loads under.
+    pub fn key_for(&self, category: &str, rel_path: &str) -> String {
+        self.manifest.template_key(category, rel_path)
+    }
+
+    /// Absolute path of the plugin's static directory, if declared.
+    pub fn static_dir(&self) -> Option<std::path::PathBuf> {
+        self.manifest
+            .static_assets
+            .as_ref()
+            .map(|s| self.dir.join(&s.dir))
+    }
+
+    /// Absolute path of one of the plugin's template directories.
+    pub fn template_dir(&self, category: &str) -> Option<std::path::PathBuf> {
+        self.manifest
+            .template_dir(category)
+            .map(|d| self.dir.join(d))
+    }
+
+    /// The plugin's declared functions: `(name, effect)`.
+    pub fn functions(&self) -> Vec<(String, String)> {
+        self.manifest
+            .functions
+            .iter()
+            .map(|f| (f.name.clone(), f.effect.clone()))
+            .collect()
+    }
 }
 
 impl Project {
@@ -56,14 +109,20 @@ impl Project {
             engine: Engine::with_config(&config),
             dependency_order: Vec::new(),
             style_findings: Vec::new(),
+            plugins: Vec::new(),
+            registered_tags: std::collections::BTreeSet::new(),
         }
     }
 
-    /// Record the colour literals in `source`, which must be the file's text
-    /// as written, before any palette substitution. See `style_findings`.
+    /// Record the findings in `source`'s `<?style?>` blocks, which must be
+    /// the file's text as written, before any palette substitution. See
+    /// `style_findings`.
     pub fn lint_styles(&mut self, path: &str, source: &str) {
         for (offset, css) in crate::lint::style_blocks(source) {
-            for mut finding in crate::lint::color_literals(&css) {
+            let mut findings = crate::lint::color_literals(&css);
+            findings.extend(crate::lint::selector_issues(&css));
+            findings.extend(crate::lint::viewport_media(&css));
+            for mut finding in findings {
                 // `style_blocks` gives the line the block body starts on; the
                 // finding's line is relative to that body.
                 finding.line += offset;
@@ -86,30 +145,210 @@ impl Project {
     }
 
     /// Load every plugin listed in `config.plugins` (paths resolved against
-    /// `project_root`) and register the tags it declares with the engine's
-    /// `TagRegistry`. Registration only makes a tag *known* — a declared tag
-    /// renders as empty until real handlers arrive in a later phase — so no
-    /// existing render output changes. Failure is loud: a manifest with a
-    /// schema we do not understand, an `xrml` range excluding this binary,
-    /// or a `name` not matching its key stops the build.
+    /// `project_root`) and wire what it declares into the project:
+    ///
+    /// * **operators** — each declared tag is matched against the binary's
+    ///   built-in implementations (`features::builtin_tags`). A declared tag
+    ///   with no implementation here is a loud error: plugins are manifests,
+    ///   their code ships with the pinned binary, so an unknown operator is
+    ///   a typo or a version mismatch, never something to render as empty.
+    ///   Two plugins claiming one tag name is an error too.
+    /// * **modes** — each `[[modes]]` token table is loaded and registered
+    ///   with the engine, so `<?scope mode="…"?>` can bind it.
+    /// * **functions** — declared and validated (unique names, known
+    ///   effect); serving them is a later phase.
+    /// * **templates** — only *recorded* here (component prefixes); the CLI
+    ///   loads the actual files, because palette substitution is a CLI
+    ///   concern. See `LoadedPlugin`.
+    ///
+    /// Failure is loud: a manifest with a schema we do not understand, an
+    /// `xrml` range excluding this binary, or a `name` not matching its key
+    /// stops the build.
     pub fn register_plugin_tags(&mut self, project_root: &std::path::Path) -> Result<(), String> {
-        for (name, path) in &self.config.plugins {
-            let dir = if path.is_absolute() {
-                path.clone()
-            } else {
-                project_root.join(path)
-            };
-            let manifest = crate::plugins::load_plugin(name, &dir)?;
-            for tag in &manifest.tags {
-                match tag.kind {
-                    crate::plugins::TagKind::Void => {
-                        self.engine.register_void_tag(&tag.name, |_attrs| Ok(String::new()));
-                    }
-                    crate::plugins::TagKind::Block => {
-                        self.engine
-                            .register_block_tag(&tag.name, |_attrs, _inner| Ok(String::new()));
-                    }
+        let plugins: Vec<(String, std::path::PathBuf)> = self
+            .config
+            .plugins
+            .iter()
+            .map(|(name, path)| {
+                let dir = if path.is_absolute() {
+                    path.clone()
+                } else {
+                    project_root.join(path)
+                };
+                (name.clone(), dir)
+            })
+            .collect();
+        for (name, dir) in &plugins {
+            let manifest = crate::plugins::load_plugin(name, dir)?;
+            self.add_plugin(manifest, dir.clone())?;
+        }
+        Ok(())
+    }
+
+    /// Wire one loaded plugin into this project. `dir` must be absolute.
+    pub fn add_plugin(&mut self, manifest: PluginManifest, dir: PathBuf) -> Result<(), String> {
+        manifest.validate_functions()?;
+
+        for tag in &manifest.tags {
+            if !self.registered_tags.insert(tag.name.clone()) {
+                return Err(format!(
+                    "plugin {:?}: tag {:?} is already registered by another plugin",
+                    manifest.name, tag.name
+                ));
+            }
+            match tag.kind {
+                TagKind::Void => {
+                    let handler = crate::features::builtin_tags::builtin_void(&tag.name)
+                        .ok_or_else(|| {
+                            format!(
+                                "plugin {:?}: declares tag {:?} but this xrml binary has no \
+                                 implementation for it; the plugin needs a newer binary",
+                                manifest.name, tag.name
+                            )
+                        })?;
+                    self.engine.register_void_tag(&tag.name, handler);
                 }
+                TagKind::Block => {
+                    let handler = crate::features::builtin_tags::builtin_block(&tag.name)
+                        .ok_or_else(|| {
+                            format!(
+                                "plugin {:?}: declares tag {:?} but this xrml binary has no \
+                                 implementation for it; the plugin needs a newer binary",
+                                manifest.name, tag.name
+                            )
+                        })?;
+                    self.engine.register_block_tag(&tag.name, handler);
+                }
+            }
+        }
+
+        for decl in &manifest.modes {
+            let tokens = crate::plugins::load_mode_tokens(&dir, decl)?;
+            self.engine.add_mode(&decl.name, tokens);
+        }
+
+        let component_prefixes = manifest
+            .templates
+            .as_ref()
+            .filter(|t| t.components.is_some())
+            .map(|t| {
+                let mount = manifest.mount();
+                let dir_name = t.components.as_deref().unwrap_or("components");
+                let dir_name = dir_name.trim_matches('/');
+                if mount.is_empty() {
+                    dir_name.to_string()
+                } else {
+                    format!("{}/{}", mount, dir_name)
+                }
+            })
+            .into_iter()
+            .collect();
+
+        // A standalone Engine (endpoints, dev server) renders through its own
+        // disk-based component library; give it the plugin's directory too,
+        // ahead of the site's own so a site component still wins.
+        if let Some(comp_dir) = manifest.template_dir("components") {
+            let abs = dir.join(comp_dir);
+            self.engine
+                .push_component_path_front(abs.to_string_lossy().to_string());
+        }
+
+        self.plugins.push(LoadedPlugin {
+            manifest,
+            dir,
+            component_prefixes,
+        });
+        Ok(())
+    }
+
+    /// The plugin whose manifest declares `mode`, if any — for diagnostics.
+    pub fn plugin_providing_mode(&self, mode: &str) -> Option<&str> {
+        self.plugins
+            .iter()
+            .find(|p| p.manifest.modes.iter().any(|m| m.name == mode))
+            .map(|p| p.manifest.name.as_str())
+    }
+
+    /// Load every template file a loaded plugin contributes (components,
+    /// layouts, pages) into the file map, under the key the manifest's
+    /// `mount` spells: `mount = ""` puts them on exactly the paths an
+    /// assembled tree would have had, which is what keeps existing sites
+    /// byte-identical. The site's own files were loaded first; on a key
+    /// collision the site's file stays and the plugin's is skipped — the
+    /// last-writer-wins override rule, with the fork visible as a file in
+    /// the site tree.
+    ///
+    /// `apply` is the palette substitution (a CLI concern), applied AFTER the
+    /// lint records what was written: see `style_findings`.
+    pub fn load_plugin_templates(
+        &mut self,
+        apply: Option<&dyn Fn(&str) -> Result<String, String>>,
+    ) -> Result<(), String> {
+        let plugins = self.plugins.clone();
+        for plugin in &plugins {
+            for category in ["components", "layouts", "pages"] {
+                let Some(dir) = plugin.template_dir(category) else {
+                    continue;
+                };
+                let base = dir.clone();
+                for file in template_files_under(&dir) {
+                    let rel = file
+                        .strip_prefix(&base)
+                        .map_err(|e| e.to_string())?
+                        .to_string_lossy()
+                        .to_string();
+                    let key = plugin.key_for(category, &format!("{}/{}", category, rel));
+                    if self.get_file(&key).is_some() {
+                        continue; // the site's own file wins
+                    }
+                    let mut content = std::fs::read_to_string(&file).map_err(|e| {
+                        format!(
+                            "plugin {:?}: cannot read {}: {}",
+                            plugin.manifest.name,
+                            file.display(),
+                            e
+                        )
+                    })?;
+                    self.lint_styles(&key, &content);
+                    if let Some(apply) = apply {
+                        content = apply(&content)?;
+                    }
+                    self.add_file(key, content);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// `[templates] components = ["/abs/dir", …]`: component search may
+    /// leave the project directory. Absolute entries are loaded from disk,
+    /// keyed by their absolute path (which is also what `is_component_file`
+    /// prefix-matches against), site files first as everywhere else.
+    pub fn load_out_of_tree_components(
+        &mut self,
+        apply: Option<&dyn Fn(&str) -> Result<String, String>>,
+    ) -> Result<(), String> {
+        let absolute: Vec<String> = self
+            .config
+            .component_paths
+            .iter()
+            .filter(|p| std::path::Path::new(p.as_str()).is_absolute())
+            .cloned()
+            .collect();
+        for dir in absolute {
+            let base = std::path::PathBuf::from(&dir);
+            for file in template_files_under(&base) {
+                let key = file.to_string_lossy().to_string();
+                if self.get_file(&key).is_some() {
+                    continue;
+                }
+                let mut content = std::fs::read_to_string(&file)
+                    .map_err(|e| format!("Failed to read {}: {}", file.display(), e))?;
+                self.lint_styles(&key, &content);
+                if let Some(apply) = apply {
+                    content = apply(&content)?;
+                }
+                self.add_file(key, content);
             }
         }
         Ok(())
@@ -262,15 +501,26 @@ impl Project {
         // irrelevant to output. Explicit loads still work (and simply re-define).
         let mut out = self.component_library();
         out.extend(resolved);
+        // Scope ids are assigned per render on this freshly-cloned tree, in
+        // lexical order, so they are deterministic across builds.
+        crate::template::assign_scope_ids(&mut out);
         Ok(out)
     }
 
-    /// True when `path` lives under one of the configured component directories.
+    /// True when `path` lives under one of the configured component
+    /// directories — the project's own (relative to the template root) or a
+    /// plugin's (`component_prefixes`, which may point anywhere in the file
+    /// map, including outside the project directory for a mounted plugin).
     fn is_component_file(&self, path: &str) -> bool {
-        self.config
-            .component_paths
-            .iter()
-            .any(|dir| path == dir || path.starts_with(&format!("{}/", dir.trim_end_matches('/'))))
+        let in_config = self.config.component_paths.iter().any(|dir| {
+            path == dir || path.starts_with(&format!("{}/", dir.trim_end_matches('/')))
+        });
+        in_config
+            || self.plugins.iter().any(|plugin| {
+                plugin.component_prefixes.iter().any(|prefix| {
+                    path == prefix || path.starts_with(&format!("{}/", prefix.trim_end_matches('/')))
+                })
+            })
     }
 
     /// Collect every `<?component?>` definition from every component-library
@@ -342,4 +592,25 @@ impl Default for Project {
     fn default() -> Self {
         Self::new(Config::default())
     }
+}
+
+/// Every `.hrml` file under `dir`, recursively, sorted for determinism.
+fn template_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, out);
+            } else if path.extension().map(|e| e == "hrml").unwrap_or(false) {
+                out.push(path);
+            }
+        }
+    }
+    walk(dir, &mut out);
+    out.sort();
+    out
 }

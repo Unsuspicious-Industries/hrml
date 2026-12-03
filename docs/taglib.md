@@ -11,6 +11,11 @@ This document describes the built-in tag library, metadata tags, and extension m
 - `<?use id="..."?> ... </?use?>` instantiate component and pass blocks
 - `<?compose op="sum|product"?> ... <?then?> ... </?compose?>` algebraic composition
 - `<?bind var="x" from="path"?> ... </?bind?>` scoped binding
+- `<?scope mode="m"?> ... <?/scope?>` mode boundary: renders a `<div>` with
+  `data-usi-scope`, `data-usi-mode` and `container-type:inline-size`; the
+  mode's tokens are emitted per reachable mode (`:where([data-usi-mode=…])`),
+  and `mode.role` in CSS resolves cross-mode (`color: hacky.accent` →
+  `var(--hacky-accent)`). Innermost scope wins by inheritance
 
 ## Data and Control Tags
 
@@ -59,34 +64,54 @@ Example:
 
 ### Register a custom void tag
 
-```rust
-use hrml::template::Engine;
-use std::collections::HashMap;
+A handler is `Arc<dyn Fn(&TagCtx, &BTreeMap<String, String>) -> Result<TagOutput, String> + Send + Sync>`:
+it can close over state, it receives render-time state in `TagCtx` (the
+enclosing `<?scope?>`'s mode), and its output is **escaped** — there is no
+raw-string path from a handler to the page. `TagOutput::Text` is escaped when
+rendered; `TagOutput::Nodes` is typed `ONode` markup whose escaping is a
+property of the type.
 
-fn stamp(attrs: &HashMap<String, String>) -> Result<String, String> {
-    Ok(format!("<span>{}</span>", attrs.get("value").cloned().unwrap_or_default()))
-}
+```rust
+use xrml::template::Engine;
+use xrml::features::{TagCtx, TagOutput};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 let mut engine = Engine::new("./templates");
-engine.register_void_tag("stamp", stamp);
+engine.register_void_tag("stamp", Arc::new(|_ctx: &TagCtx, attrs: &BTreeMap<String, String>| {
+    let value = attrs.get("value").cloned().unwrap_or_default();
+    Ok(TagOutput::Text(format!("{}", value)))   // escaped when rendered
+}));
 ```
+
+Spelled `<?stamp value="…"/>` in a template. `register_void_tag_fn` /
+`register_block_tag_fn` are conveniences for text-producing handlers.
 
 ### Register a custom block tag
 
 ```rust
-use hrml::template::Engine;
-use std::collections::HashMap;
-
-fn wrap(attrs: &HashMap<String, String>, inner: &str) -> Result<String, String> {
-    let class = attrs.get("class").cloned().unwrap_or_else(|| "box".into());
-    Ok(format!("<div class=\"{}\">{}</div>", class, inner))
-}
+use xrml::template::Engine;
+use xrml::features::{TagCtx, TagOutput};
+use std::sync::Arc;
 
 let mut engine = Engine::new("./templates");
-engine.register_block_tag("wrap", wrap);
+engine.register_block_tag_fn("wrap", |_ctx, attrs, inner| {
+    let class = attrs.get("class").cloned().unwrap_or_else(|| "box".into());
+    // `inner` is the rendered children as a typed node; embedding it in a
+    // typed builder keeps the escaping guarantees. A returned String is
+    // escaped text instead.
+    Ok(format!("wrapped:{}", class))
+});
 ```
 
-The registry is intended for domain-specific tags and future plug-in style extension.
+The registry is intended for domain-specific tags and plug-in style
+extension. A plugin (see `src/plugins.rs`) declares its operators in
+`plugin.toml` (`[[tags]]`); the implementation ships with the pinned binary
+(`src/features/builtin_tags.rs`) — a declared tag with no implementation
+here is a loud load error. Plugins also contribute templates (components,
+layouts, pages, optionally under a `mount` namespace), mode token tables
+(`[[modes]]`, bound by `<?scope mode="…"?>`), and function declarations
+(`[[functions]]`).
 
 ## OXML (Oxidized Markup Language)
 

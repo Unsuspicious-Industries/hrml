@@ -53,18 +53,34 @@ pub fn build_site(
     // a project that asked for that guarantee. The palette resolution already
     // rejects a LEFTOVER token; this rejects the bypass, which it cannot see
     // because `background: white` is valid CSS.
+    //
+    // The scope-safety findings (selector hygiene, viewport @media) are
+    // part of the same lint but start as WARNINGS: the contract stages
+    // enforcement ("Scope-safety lint, warn-only, then clean usi-ui
+    // components"), and the existing component libraries still carry
+    // viewport @media and id selectors that only their owners may clean.
     if project.config.strict_colors {
         let literals = &project.style_findings;
         if !literals.is_empty() {
-            let mut msg =
-                String::from("Colour literal(s) in <?style?> (strict_colors is on):\n");
+            let mut errors = String::new();
             for (file, finding) in literals {
-                msg.push_str(&format!(
+                let line = format!(
                     "  {}:{}: {}: {} - use a design token, e.g. var(--accent)\n",
                     file, finding.line, finding.property, finding.literal
-                ));
+                );
+                match finding.severity {
+                    xrml::lint::Severity::Error => errors.push_str(&line),
+                    xrml::lint::Severity::Warning => {
+                        eprintln!("[WARN] scope-safety: {}:{}: {} ({})", file, finding.line, finding.literal, finding.property);
+                    }
+                }
             }
-            return Err(msg);
+            if !errors.is_empty() {
+                let mut msg =
+                    String::from("Colour literal(s) in <?style?> (strict_colors is on):\n");
+                msg.push_str(&errors);
+                return Err(msg);
+            }
         }
     }
 
@@ -122,6 +138,32 @@ pub fn build_site(
                 .map_err(|e| format!("Failed to create {}: {}", parent.display(), e))?;
         }
         fs::write(&out_path, &bytes).map_err(|e| format!("Failed to write {}: {}", rel, e))?;
+    }
+
+    // A plugin's static assets are copied into the same static/ tree, with
+    // palette resolution like any other text asset, and the site's own files
+    // (written above) winning on a name clash. Content-hashed mounts are the
+    // eventual design; until then identical paths are what keep the built
+    // tree byte-identical to the assembled-tree builds.
+    let plugin_statics: Vec<(String, std::path::PathBuf)> = project
+        .plugins
+        .iter()
+        .filter_map(|p| p.static_dir().map(|d| (p.manifest.name.clone(), d)))
+        .collect();
+    for (name, dir) in plugin_statics {
+        let entries = scan_static_dir(&dir, palette)?;
+        for (rel, bytes) in entries {
+            let out_path = static_dst.join(&rel);
+            if out_path.exists() {
+                continue; // the site's own asset wins
+            }
+            if let Some(parent) = out_path.parent() {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("Failed to create {}: {}", parent.display(), e))?;
+            }
+            fs::write(&out_path, &bytes)
+                .map_err(|e| format!("Failed to write plugin {} asset {}: {}", name, rel, e))?;
+        }
     }
 
     println!("Done! {} pages rendered to dist/", rendered_count);

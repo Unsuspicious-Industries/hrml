@@ -1,8 +1,34 @@
+# The fixture plugin. Loaded by validation/plugin_tests.rs and by the
+# scope-project fixture page; `xrml check --plugin …` exercises it too.
+#
+# `mount = ""` puts the plugin's components at the project's own component
+# paths (`components/…`), which is what keeps an assembled tree rendering
+# byte-identically; a namespaced plugin would set `mount = "demo"`.
 manifest_schema = 1
 name = "demo"
-version = "0.1.0"
-xrml = ">=0.1.0, <0.2.0"
+version = "0.2.0"
+xrml = ">=0.1.0"
 
 [[tags]]
-name = "greet"
+name = "demo-badge"
 kind = "void"
+
+[[tags]]
+name = "demo-note"
+kind = "block"
+
+[templates]
+components = "components"
+mount = ""
+
+[[modes]]
+name = "corporate"
+file = "modes/corporate.toml"
+
+[[modes]]
+name = "functional"
+file = "modes/functional.toml"
+
+[[functions]]
+name = "demo.ping"
+effect = "read"

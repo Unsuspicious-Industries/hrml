@@ -204,6 +204,9 @@ struct StyleIndex {
     comp_classes: BTreeMap<String, std::collections::BTreeSet<String>>,
     /// literal class tokens in the page body's markup.
     page_classes: std::collections::BTreeSet<String>,
+    /// modes bound by `<?scope?>` nodes anywhere in the tree (literal `mode`
+    /// attributes only; a `$var` mode cannot be known before rendering).
+    modes_used: BTreeSet<String>,
 }
 
 impl StyleIndex {
@@ -238,6 +241,14 @@ impl StyleIndex {
                     }
                     "use" => {
                         self.record_use(attrs, owner);
+                        self.walk(children, owner);
+                    }
+                    "scope" => {
+                        if let Some(mode) = attrs.get("mode") {
+                            if !mode.contains('$') {
+                                self.modes_used.insert(mode.clone());
+                            }
+                        }
                         self.walk(children, owner);
                     }
                     _ => {
@@ -357,7 +368,7 @@ fn deref<'a>(name: &'a str) -> &'a str {
     name.strip_prefix('$').unwrap_or(name).trim()
 }
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::PathBuf;
 
@@ -390,6 +401,10 @@ pub struct Engine {
     auto_imports: Vec<String>,
     component_paths: Vec<String>,
     tag_registry: crate::features::TagRegistry,
+    /// Modes shipped by plugins: mode name → (role → value). A `<?scope?>`
+    /// binds one of these; its tokens are emitted per reachable mode, never
+    /// once in `:root`.
+    modes: BTreeMap<String, BTreeMap<String, String>>,
     queries: std::collections::BTreeMap<String, crate::config::QueryConfig>,
     query_fixtures_only: bool,
     query_fixture_base_path: PathBuf,
@@ -408,6 +423,7 @@ impl Engine {
             auto_imports: Vec::new(),
             component_paths: vec!["components".to_string()],
             tag_registry: crate::features::TagRegistry::new(),
+            modes: BTreeMap::new(),
             queries: std::collections::BTreeMap::new(),
             query_fixtures_only: false,
             query_fixture_base_path: PathBuf::from(base_path),
@@ -430,6 +446,7 @@ impl Engine {
             auto_imports: config.auto_imports.clone(),
             component_paths: config.component_paths.clone(),
             tag_registry: crate::features::TagRegistry::new(),
+            modes: BTreeMap::new(),
             queries: config.queries.clone(),
             query_fixtures_only: false,
             query_fixture_base_path: PathBuf::new(),
@@ -496,12 +513,73 @@ impl Engine {
         self
     }
 
+    /// Add a component directory ahead of the existing ones. Plugin
+    /// component roots go here so a standalone `Engine` (endpoints, dev
+    /// server) sees them too; absolute paths are used verbatim, so a plugin
+    /// directory outside the project works. Prepending keeps the site's own
+    /// directories later in the list, and a later definition wins, so a
+    /// site-local component still overrides a plugin's.
+    pub fn push_component_path_front(&mut self, path: String) {
+        self.component_paths.insert(0, path);
+    }
+
     pub fn register_void_tag(&mut self, name: &str, handler: crate::features::VoidTagHandler) {
         self.tag_registry.register_void(name, handler);
     }
 
     pub fn register_block_tag(&mut self, name: &str, handler: crate::features::BlockTagHandler) {
         self.tag_registry.register_block(name, handler);
+    }
+
+    /// Convenience for handlers that produce plain (escaped) text.
+    pub fn register_void_tag_fn(
+        &mut self,
+        name: &str,
+        handler: impl Fn(&crate::features::TagCtx, &std::collections::BTreeMap<String, String>) -> Result<String, String>
+            + Send
+            + Sync
+            + 'static,
+    ) {
+        let handler = std::sync::Arc::new(handler);
+        self.register_void_tag(name, std::sync::Arc::new(move |ctx, attrs| {
+            handler(ctx, attrs).map(crate::features::TagOutput::Text)
+        }));
+    }
+
+    /// Convenience for handlers that produce plain (escaped) text. The
+    /// children arrive already rendered as a typed node; a handler that
+    /// returns text therefore escapes them.
+    pub fn register_block_tag_fn(
+        &mut self,
+        name: &str,
+        handler: impl Fn(&crate::features::TagCtx, &std::collections::BTreeMap<String, String>, &crate::oxml::ONode) -> Result<String, String>
+            + Send
+            + Sync
+            + 'static,
+    ) {
+        let handler = std::sync::Arc::new(handler);
+        self.register_block_tag(name, std::sync::Arc::new(move |ctx, attrs, inner| {
+            handler(ctx, attrs, inner).map(crate::features::TagOutput::Text)
+        }));
+    }
+
+    /// Register a mode's token table (roles already normalised to
+    /// hyphenated keys). Later registrations of the same mode replace the
+    /// earlier one - a plugin override, visible in the manifest order.
+    pub fn add_mode(&mut self, name: &str, tokens: BTreeMap<String, String>) {
+        self.modes.insert(name.to_string(), tokens);
+    }
+
+    pub fn mode_names(&self) -> Vec<String> {
+        self.modes.keys().cloned().collect()
+    }
+
+    pub fn has_void_tag(&self, name: &str) -> bool {
+        self.tag_registry.has_void(name)
+    }
+
+    pub fn has_block_tag(&self, name: &str) -> bool {
+        self.tag_registry.has_block(name)
     }
 
     pub fn render(&self, template_path: &str, data: &Value) -> TemplateResult<String> {
@@ -557,6 +635,88 @@ impl Engine {
         self.register_components_from_tree(nodes, &mut context)?;
         self.collect_styles(nodes, &mut context);
         self.render_nodes(nodes, &mut context, "")
+    }
+
+    /// The render-time state a tag handler sees: the nearest enclosing
+    /// `<?scope?>`'s mode, mirroring the `mode` context variable.
+    fn tag_ctx(&self, context: &Context) -> crate::features::TagCtx {
+        crate::features::TagCtx {
+            mode: context
+                .vars
+                .get("mode")
+                .and_then(|v| v.as_str())
+                .map(String::from),
+        }
+    }
+
+    /// A `<?scope mode="m"?>` boundary: renders as a `<div>` carrying
+    /// `data-usi-scope`, `data-usi-mode` and `container-type`, with the
+    /// mode's tokens emitted once per reachable mode into the page's CSS
+    /// (see `collect_styles`). Inside the scope the context variable `mode`
+    /// is set; the caller's value is restored on exit, so a component
+    /// rendered inside a scope sees the mode and one outside does not.
+    /// Nested scopes need no merging: custom properties inherit, so the
+    /// innermost scope's mode block simply wins.
+    fn render_scope(
+        &self,
+        attrs: &BTreeMap<String, String>,
+        children: &[Node],
+        context: &mut Context,
+        template_path: &str,
+    ) -> TemplateResult<ONode> {
+        let mode_raw = attrs.get("mode").ok_or_else(|| {
+            TemplateError::code(
+                TemplateErrorPhase::Render,
+                "scope requires a mode attribute".to_string(),
+            )
+            .with_template_path(template_path)
+            .with_directive("scope")
+        })?;
+        let mode = self.resolve(mode_raw, context);
+        if !self.modes.contains_key(&mode) {
+            return Err(TemplateError::code(
+                TemplateErrorPhase::Render,
+                format!(
+                    "scope mode '{}' is not loaded; known modes: {}",
+                    mode,
+                    if self.modes.is_empty() {
+                        "none".to_string()
+                    } else {
+                        self.modes.keys().cloned().collect::<Vec<_>>().join(", ")
+                    }
+                ),
+            )
+            .with_template_path(template_path)
+            .with_directive("scope"));
+        }
+
+        let mut resolved = self.resolve_attrs(attrs, context);
+        resolved.remove("mode");
+        resolved.insert("data-usi-mode".to_string(), mode.clone());
+        // Merge the container declaration with any style the author wrote.
+        let author_style = resolved.insert(
+            "style".to_string(),
+            "container-type:inline-size".to_string(),
+        );
+        if let Some(prev) = author_style {
+            let merged = format!("{};container-type:inline-size", prev.trim_end_matches(';'));
+            resolved.insert("style".to_string(), merged);
+        }
+
+        let previous = context.vars.get("mode").cloned();
+        context.set_str("mode", mode);
+        let inner = self.render_nodes(children, context, template_path);
+        match previous {
+            Some(v) => context.vars.insert("mode".to_string(), v),
+            None => context.vars.remove("mode"),
+        };
+        let inner = inner?;
+
+        Ok(ONode::raw(crate::generate::element(
+            "div",
+            &resolved,
+            &inner.render(),
+        )))
     }
 
     /// Read a template file relative to the engine's base path.
@@ -618,7 +778,8 @@ impl Engine {
         data: &Value,
         wrap: bool,
     ) -> TemplateResult<String> {
-        let nodes = self.resolve_source(content, path)?;
+        let mut nodes = self.resolve_source(content, path)?;
+        assign_scope_ids(&mut nodes);
         let mut context = self.build_context(data);
         self.register_components_from_tree(&nodes, &mut context)?;
         self.collect_styles(&nodes, &mut context);
@@ -671,8 +832,52 @@ impl Engine {
         if let Some(tokens) = globals_root_block(&self.globals) {
             blocks.push(tokens);
         }
+        // Mode tokens, only for modes the page actually binds. The namespaced
+        // `:root` block makes `mode.role` references (`color: hacky.accent`)
+        // resolvable from any scope; the `:where([data-usi-mode=…])` block
+        // redefines the bare roles on the scope element, so custom-property
+        // inheritance makes the innermost scope win. A page that uses no
+        // scope emits neither block, and its output is unchanged.
+        if !index.modes_used.is_empty() {
+            let mut namespaced = String::from(":root {\n");
+            let mut scoped_blocks = String::new();
+            let mut known = 0;
+            for mode in &index.modes_used {
+                let Some(tokens) = self.modes.get(mode) else {
+                    // Unknown mode: the render of the `<?scope?>` errors
+                    // loudly; emitting nothing here keeps that the only
+                    // failure.
+                    continue;
+                };
+                known += 1;
+                for (role, value) in tokens {
+                    namespaced.push_str(&format!("    --{}-{}: {};\n", mode, role, value));
+                }
+                scoped_blocks.push_str(&format!(
+                    ":where([data-usi-mode=\"{}\"]) {{\n",
+                    mode
+                ));
+                for (role, value) in tokens {
+                    scoped_blocks.push_str(&format!("    --{}: {};\n", role, value));
+                }
+                scoped_blocks.push_str("    background: var(--ground);\n");
+                scoped_blocks.push_str("    color: var(--ink);\n");
+                if let Some(scheme) = tokens.get("color-scheme") {
+                    scoped_blocks.push_str(&format!("    color-scheme: {};\n", scheme));
+                }
+                if let Some(font) = tokens.get("font-body") {
+                    scoped_blocks.push_str(&format!("    font: {};\n", font));
+                }
+                scoped_blocks.push_str("}\n");
+            }
+            if known > 0 {
+                namespaced.push('}');
+                blocks.push(namespaced);
+                blocks.push(scoped_blocks.trim_end().to_string());
+            }
+        }
         for css in raw {
-            let resolved = self.resolve(&css, context);
+            let resolved = self.resolve(&rewrite_mode_refs_with(&css, &self.modes.keys().cloned().collect()), context);
             let trimmed = resolved.trim().to_string();
             if !trimmed.is_empty() && seen.insert(trimmed.clone()) {
                 blocks.push(trimmed);
@@ -783,14 +988,17 @@ impl Engine {
                 )))
             }
             Node::VoidElement { name, attrs } => {
-                if let Some(result) = self.tag_registry.render_void(name, attrs) {
+                if let Some(result) =
+                    self.tag_registry
+                        .render_void(name, &self.tag_ctx(context), attrs)
+                {
                     return result
                         .map_err(|message| {
                             TemplateError::code(TemplateErrorPhase::Render, message)
                                 .with_template_path(template_path)
                                 .with_directive(name)
                         })
-                        .map(ONode::raw);
+                        .map(tag_output_to_node);
                 }
                 match name.as_str() {
                     "load" => Ok(ONode::empty()),
@@ -899,19 +1107,25 @@ impl Engine {
                 attrs,
                 children,
             } => {
+                // `scope` is core, so it wins over any registered block tag.
+                if name == "scope" {
+                    return self.render_scope(attrs, children, context, template_path);
+                }
                 if self.tag_registry.has_block(name) {
                     let rendered_children = self.render_nodes(children, context, template_path)?;
-                    if let Some(result) =
-                        self.tag_registry
-                            .render_block(name, attrs, &rendered_children.render())
-                    {
+                    if let Some(result) = self.tag_registry.render_block(
+                        name,
+                        &self.tag_ctx(context),
+                        attrs,
+                        &rendered_children,
+                    ) {
                         return result
                             .map_err(|message| {
                                 TemplateError::code(TemplateErrorPhase::Render, message)
                                     .with_template_path(template_path)
                                     .with_directive(name)
                             })
-                            .map(ONode::raw);
+                            .map(tag_output_to_node);
                     }
                 }
                 match name.as_str() {
@@ -1967,6 +2181,151 @@ fn globals_root_block(globals: &Value) -> Option<String> {
     } else {
         Some(format!(":root {{\n{}}}", vars))
     }
+}
+
+/// A tag handler's output becomes a typed node: `Text` is escaped when the
+/// tree renders, `Nodes` carries its own (type-checked) escaping. There is no
+/// raw-string path from a handler to the page.
+fn tag_output_to_node(output: crate::features::TagOutput) -> ONode {
+    match output {
+        crate::features::TagOutput::Text(s) => ONode::Text(s),
+        crate::features::TagOutput::Nodes(n) => n,
+    }
+}
+
+/// Assign each `<?scope?>` in the tree a deterministic scope id
+/// (`data-usi-scope="s<n>"`, in lexical order), so rendered scope roots are
+/// identifiable without mutable render state. Called once per render on the
+/// freshly resolved (owned) tree; the attribute passes through
+/// `resolve_attrs` like any other.
+pub fn assign_scope_ids(nodes: &mut [Node]) {
+    fn walk(nodes: &mut [Node], counter: &mut usize) {
+        for node in nodes {
+            if let Node::Element { name, attrs, children } = node {
+                if name == "scope" {
+                    let id = format!("s{}", *counter);
+                    *counter += 1;
+                    attrs.insert("data-usi-scope".to_string(), id);
+                }
+                walk(children, counter);
+            }
+        }
+    }
+    let mut counter = 0;
+    walk(nodes, &mut counter);
+}
+
+/// Rewrite cross-mode token references in CSS values: `mode.role` becomes
+/// `var(--mode-role)`, the name the per-mode `:root` block emits (see
+/// `collect_styles`). Only names in `modes` — the loaded mode names — are
+/// rewritten, so a selector like `pre.log` (element.class) passes untouched.
+/// The pass is deliberately shallow, like the lint: it skips matches inside
+/// a preceding `.` or `-` run (so the compound class `.card.x` is
+/// untouched), inside quotes and inside `url(...)`. CSS that names no dotted
+/// token passes through byte-identical, which is what keeps existing output
+/// stable; with no modes loaded the pass is a no-op by construction.
+pub fn rewrite_mode_refs_with(css: &str, modes: &BTreeSet<String>) -> String {
+    let chars: Vec<char> = css.chars().collect();
+    let mut out = String::with_capacity(css.len());
+    let mut i = 0;
+    let mut in_url = 0usize; // depth of parens inside a url(
+    let mut in_string: Option<char> = None;
+    while i < chars.len() {
+        let c = chars[i];
+        if let Some(q) = in_string {
+            out.push(c);
+            if c == '\\' && i + 1 < chars.len() {
+                out.push(chars[i + 1]);
+                i += 2;
+                continue;
+            }
+            if c == q {
+                in_string = None;
+            }
+            i += 1;
+            continue;
+        }
+        match c {
+            '"' | '\'' => {
+                in_string = Some(c);
+                out.push(c);
+                i += 1;
+            }
+            '(' => {
+                if out.ends_with("url") {
+                    in_url += 1;
+                }
+                out.push(c);
+                i += 1;
+            }
+            ')' => {
+                in_url = in_url.saturating_sub(1);
+                out.push(c);
+                i += 1;
+            }
+            _ if in_url > 0 => {
+                out.push(c);
+                i += 1;
+            }
+            _ if (c.is_ascii_alphabetic() || c == '_')
+                && !out
+                    .chars()
+                    .last()
+                    .map(|p| {
+                        p.is_ascii_alphanumeric()
+                            || p == '-'
+                            || p == '_'
+                            || p == '.'
+                            || p == '$'
+                    })
+                    .unwrap_or(false) =>
+            {
+                // Read ident1 "." ident2; rewrite only on a clean word
+                // boundary after ident2.
+                let start = i;
+                let mut j = i;
+                while j < chars.len()
+                    && (chars[j].is_ascii_alphanumeric() || chars[j] == '-' || chars[j] == '_')
+                {
+                    j += 1;
+                }
+                if j + 1 < chars.len()
+                    && chars[j] == '.'
+                    && (chars[j + 1].is_ascii_alphabetic() || chars[j + 1] == '_')
+                {
+                    let mut k = j + 1;
+                    while k < chars.len()
+                        && (chars[k].is_ascii_alphanumeric()
+                            || chars[k] == '-'
+                            || chars[k] == '_')
+                    {
+                        k += 1;
+                    }
+                    let followed_by_word = k < chars.len()
+                        && (chars[k].is_ascii_alphanumeric()
+                            || chars[k] == '-'
+                            || chars[k] == '_'
+                            || chars[k] == '.');
+                    if !followed_by_word {
+                        let mode: String = chars[start..j].iter().collect();
+                        let role: String = chars[j + 1..k].iter().collect();
+                        if modes.contains(&mode) {
+                            out.push_str(&format!("var(--{}-{})", mode, role));
+                            i = k;
+                            continue;
+                        }
+                    }
+                }
+                out.extend(chars[start..j].iter());
+                i = j;
+            }
+            _ => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    out
 }
 
 fn value_to_string(v: &Value) -> String {

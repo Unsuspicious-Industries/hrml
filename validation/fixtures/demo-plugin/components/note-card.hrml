@@ -1,0 +1,16 @@
+<?component id="note-card"?>
+<?bind var="label" default="note"/?>
+<?style?>
+.note-card {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 1rem;
+}
+<?/style?>
+<div class="note-card">
+    <span class="note-card-label">$label</span>
+    <?demo-note kind="info"?>$label<?/demo-note?>
+</div>
+<?/component?>

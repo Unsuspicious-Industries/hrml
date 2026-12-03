@@ -1,0 +1,13 @@
+# The corporate mode: USI indigo on Apple white. Every core role present;
+# `radius` is a profile token (non-colour) the mode also carries.
+ground = "#ffffff"
+surface = "#f5f5f7"
+ink = "#111111"
+ink_dim = "#555555"
+rule = "#dddddd"
+accent = "#3730a3"
+ok = "#15803d"
+warn = "#a16207"
+bad = "#b91c1c"
+radius = "0.5rem"
+color_scheme = "light"
