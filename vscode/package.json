@@ -1,13 +1,13 @@
 {
   "name": "xrml-syntax",
   "displayName": "XRML Syntax Highlighting",
-  "description": "Syntax highlighting for XRML template files (.hrml) — XRML = eXtensible Rust Markup Language",
+  "description": "Syntax highlighting for XRML template files (.xrml) — XRML = eXtensible Rust Markup Language",
   "version": "0.2.0",
   "publisher": "unsuspicious",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Unsuspicious-Industries/hrml"
+    "url": "https://github.com/Unsuspicious-Industries/xrml"
   },
   "engines": {
     "vscode": "^1.60.0"
@@ -18,22 +18,22 @@
   "contributes": {
     "languages": [
       {
-        "id": "hrml",
+        "id": "xrml",
         "aliases": [
-          "HRML",
-          "hrml"
+          "XRML",
+          "xrml"
         ],
         "extensions": [
-          ".hrml"
+          ".xrml"
         ],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "hrml",
-        "scopeName": "text.html.hrml",
-        "path": "./syntaxes/hrml.tmLanguage.json",
+        "language": "xrml",
+        "scopeName": "text.html.xrml",
+        "path": "./syntaxes/xrml.tmLanguage.json",
         "embeddedLanguages": {
           "text.html": "html",
           "source.css": "css",
@@ -41,8 +41,8 @@
         }
       },
       {
-        "scopeName": "text.html.hrml.injection",
-        "path": "./syntaxes/hrml-html-injection.tmLanguage.json",
+        "scopeName": "text.html.xrml.injection",
+        "path": "./syntaxes/xrml-html-injection.tmLanguage.json",
         "injectTo": [
           "text.html.basic"
         ]

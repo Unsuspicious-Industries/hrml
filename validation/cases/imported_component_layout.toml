@@ -1,8 +1,8 @@
 name = "imported_component_layout"
 type = "logic"
 xrml = '''
-<?load file="layouts/base.hrml"?>
-<?load file="_imports.hrml"?>
+<?load file="layouts/base.xrml"?>
+<?load file="_imports.xrml"?>
 
 <?block slot="content"?>
 <?use id="card-cmp"?>
@@ -18,21 +18,21 @@ expected = '''
 '''
 
 [[files]]
-path = "layouts/base.hrml"
+path = "layouts/base.xrml"
 content = '''
 <body><?use id="nav-cmp"?></?use?><main><?slot id="content"?></?slot?></main><?use id="footer-cmp"?></?use?></body>
 '''
 
 [[files]]
-path = "_imports.hrml"
+path = "_imports.xrml"
 content = '''
-<?load file="components/card.hrml"?>
-<?load file="components/nav.hrml"?>
-<?load file="components/footer.hrml"?>
+<?load file="components/card.xrml"?>
+<?load file="components/nav.xrml"?>
+<?load file="components/footer.xrml"?>
 '''
 
 [[files]]
-path = "components/card.hrml"
+path = "components/card.xrml"
 content = '''
 <?component id="card-cmp"?>
 <?bind var="href"?>
@@ -60,13 +60,13 @@ content = '''
 '''
 
 [[files]]
-path = "components/nav.hrml"
+path = "components/nav.xrml"
 content = '''
 <?component id="nav-cmp"?><nav class="site-nav"><a href="/">Home</a></nav><?/component?>
 '''
 
 [[files]]
-path = "components/footer.hrml"
+path = "components/footer.xrml"
 content = '''
 <?component id="footer-cmp"?><footer class="site-footer">Footer</footer><?/component?>
 '''

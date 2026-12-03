@@ -9,7 +9,7 @@ fn temp_dir(prefix: &str) -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = format!("/tmp/hrml_var_res_{}_{}", prefix, now);
+    let dir = format!("/tmp/xrml_var_res_{}_{}", prefix, now);
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -20,7 +20,7 @@ fn dollar_var_in_text_resolves_against_context() {
     let dir = temp_dir("text");
     fs::create_dir_all(format!("{}/pages", dir)).unwrap();
     fs::write(
-        format!("{}/pages/index.hrml", dir),
+        format!("{}/pages/index.xrml", dir),
         r#"<a href="/blog/$slug" class="row">$title</a>"#,
     )
     .unwrap();
@@ -28,7 +28,7 @@ fn dollar_var_in_text_resolves_against_context() {
     let engine = Engine::new(&dir);
     let html = engine
         .render_fragment(
-            "pages/index.hrml",
+            "pages/index.xrml",
             &json!({"slug": "intro", "title": "Hello"}),
         )
         .unwrap();
@@ -47,7 +47,7 @@ fn dollar_var_dot_path_resolves() {
     let dir = temp_dir("dot");
     fs::create_dir_all(format!("{}/pages", dir)).unwrap();
     fs::write(
-        format!("{}/pages/index.hrml", dir),
+        format!("{}/pages/index.xrml", dir),
         r#"<p>$post.title by $post.author</p>"#,
     )
     .unwrap();
@@ -55,7 +55,7 @@ fn dollar_var_dot_path_resolves() {
     let engine = Engine::new(&dir);
     let html = engine
         .render_fragment(
-            "pages/index.hrml",
+            "pages/index.xrml",
             &json!({"post": {"title": "Foo", "author": "Ada"}}),
         )
         .unwrap();
@@ -67,14 +67,14 @@ fn dollar_var_keeps_unmatched_dot_suffix_as_literal() {
     let dir = temp_dir("suffix");
     fs::create_dir_all(format!("{}/pages", dir)).unwrap();
     fs::write(
-        format!("{}/pages/index.hrml", dir),
+        format!("{}/pages/index.xrml", dir),
         r#"<p>posts/$slug.mdx</p>"#,
     )
     .unwrap();
 
     let engine = Engine::new(&dir);
     let html = engine
-        .render_fragment("pages/index.hrml", &json!({"slug": "intro"}))
+        .render_fragment("pages/index.xrml", &json!({"slug": "intro"}))
         .unwrap();
     assert!(html.contains("posts/intro.mdx"), "got: {html}");
 }
@@ -101,7 +101,7 @@ fn no_template_file_contains_nested_quote_directive() {
                 continue;
             }
             let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
-            if !matches!(ext, "hrml" | "toml") {
+            if !matches!(ext, "xrml" | "toml") {
                 continue;
             }
             let body = fs::read_to_string(&path).unwrap_or_default();

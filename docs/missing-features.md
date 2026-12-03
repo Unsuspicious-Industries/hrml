@@ -1,9 +1,9 @@
-# HRML Feature Status Report
+# XRML Feature Status Report
 
 ## Implemented Features
 
 ### Core Template Engine
-- [x] HRML directive parser (load, slot/block, set/get, if, for, component/use, bind, compose, btn, link, form, wasm, markdown, latex, meta tags)
+- [x] XRML directive parser (load, slot/block, set/get, if, for, component/use, bind, compose, btn, link, form, wasm, markdown, latex, meta tags)
 - [x] Block injection with slot replacement
 - [x] Nested load resolution inside any element
 - [x] Circular dependency detection
@@ -18,9 +18,9 @@
 - [x] Custom tag registry (extendable void/block handlers)
 
 ### Routing
-- [x] File-based routing (`pages/about.hrml` → `/about`)
-- [x] Dynamic routes (`pages/blog/[slug].hrml` → `/blog/:slug`)
-- [x] Catch-all routes (`pages/docs/[...rest].hrml` → `/docs/*`)
+- [x] File-based routing (`pages/about.xrml` → `/about`)
+- [x] Dynamic routes (`pages/blog/[slug].xrml` → `/blog/:slug`)
+- [x] Catch-all routes (`pages/docs/[...rest].xrml` → `/docs/*`)
 - [x] Route priority: static > dynamic > catch-all
 - [x] URL parameter extraction
 - [x] 404 route detection

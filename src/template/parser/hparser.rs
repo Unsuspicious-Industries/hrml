@@ -85,11 +85,11 @@ impl InnerParser {
                     ),
                 ));
             }
-            if self.is_hrml_closing(closing_tag) {
-                self.consume_hrml_closing();
+            if self.is_xrml_closing(closing_tag) {
+                self.consume_xrml_closing();
                 return Ok(nodes);
             }
-            if let Some(node) = self.parse_node(StopAt::HrmlClose)? {
+            if let Some(node) = self.parse_node(StopAt::XrmlClose)? {
                 nodes.push(node);
             } else {
                 break;
@@ -98,7 +98,7 @@ impl InnerParser {
         Err(self.code_error(
             self.pos,
             format!(
-                "Unclosed HRML directive '{}': missing closing tag",
+                "Unclosed XRML directive '{}': missing closing tag",
                 closing_tag
             ),
         ))
@@ -131,7 +131,7 @@ impl InnerParser {
         ))
     }
 
-    fn is_hrml_closing(&self, name: &str) -> bool {
+    fn is_xrml_closing(&self, name: &str) -> bool {
         let pattern1 = format!("</?{}", name);
         if self.starts_with(&pattern1) {
             let end = self.pos + pattern1.len();
@@ -150,7 +150,7 @@ impl InnerParser {
         false
     }
 
-    fn consume_hrml_closing(&mut self) {
+    fn consume_xrml_closing(&mut self) {
         while self.pos < self.chars.len() {
             if self.starts_with("?>") {
                 self.pos += 2;
@@ -204,11 +204,11 @@ impl InnerParser {
         self.chars.get(self.pos + offset).copied()
     }
 
-    fn at_hrml_open(&self) -> bool {
+    fn at_xrml_open(&self) -> bool {
         self.starts_with("<?") && !self.starts_with("</?") && !self.starts_with("<?/")
     }
 
-    fn at_hrml_close(&self) -> bool {
+    fn at_xrml_close(&self) -> bool {
         self.starts_with("</?") || self.starts_with("<?/")
     }
 
@@ -216,7 +216,7 @@ impl InnerParser {
         if self.lookahead(0) != Some('<') {
             return false;
         }
-        if self.at_hrml_open() || self.at_hrml_close() {
+        if self.at_xrml_open() || self.at_xrml_close() {
             return false;
         }
         if self.starts_with("<!--") || self.starts_with("<!") {
@@ -229,7 +229,7 @@ impl InnerParser {
         if !self.starts_with("</") {
             return false;
         }
-        if self.at_hrml_close() {
+        if self.at_xrml_close() {
             return false;
         }
         matches!(self.lookahead(2), Some(c) if c.is_ascii_alphabetic())
@@ -248,19 +248,19 @@ impl InnerParser {
             return Ok(None);
         }
 
-        if self.at_hrml_open() {
-            return self.parse_hrml_element().map(Some);
+        if self.at_xrml_open() {
+            return self.parse_xrml_element().map(Some);
         }
-        if self.at_hrml_close() {
+        if self.at_xrml_close() {
             match stop {
                 StopAt::Eof => {
                     return Err(self.code_error(
                         self.pos,
-                        "Unexpected closing HRML tag without matching opener",
+                        "Unexpected closing XRML tag without matching opener",
                     ));
                 }
                 _ => {
-                    self.consume_hrml_closing();
+                    self.consume_xrml_closing();
                     return Ok(None);
                 }
             }
@@ -297,8 +297,8 @@ impl InnerParser {
     fn consume_text(&mut self) -> String {
         let mut text = String::new();
         while self.pos < self.chars.len() {
-            if self.at_hrml_open()
-                || self.at_hrml_close()
+            if self.at_xrml_open()
+                || self.at_xrml_close()
                 || self.at_html_open()
                 || self.at_html_close()
                 || self.at_html_comment()
@@ -340,7 +340,7 @@ impl InnerParser {
         out
     }
 
-    fn parse_hrml_element(&mut self) -> TemplateResult<Node> {
+    fn parse_xrml_element(&mut self) -> TemplateResult<Node> {
         let start = self.pos;
         self.pos += 2;
 
@@ -350,12 +350,12 @@ impl InnerParser {
             return Err(self.internal_error(
                 start,
                 format!(
-                    "BUG: parse_hrml_element got empty name at pos {}, remaining='{}'",
+                    "BUG: parse_xrml_element got empty name at pos {}, remaining='{}'",
                     self.pos, remaining
                 ),
             ));
         }
-        let attrs = self.parse_hrml_attributes(&name)?;
+        let attrs = self.parse_xrml_attributes(&name)?;
 
         while self.pos < self.chars.len() && self.chars[self.pos].is_whitespace() {
             self.pos += 1;
@@ -373,7 +373,7 @@ impl InnerParser {
         } else {
             return Err(self.code_error(
                 start,
-                format!("Unclosed HRML directive '<?{}': missing '?>'", name),
+                format!("Unclosed XRML directive '<?{}': missing '?>'", name),
             ));
         };
 
@@ -381,7 +381,7 @@ impl InnerParser {
             return Ok(Node::VoidElement { name, attrs });
         }
 
-        let has_closing = self.has_matching_hrml_closing(&name);
+        let has_closing = self.has_matching_xrml_closing(&name);
         let is_void = !has_closing;
 
         if is_void {
@@ -389,7 +389,7 @@ impl InnerParser {
         } else {
             // `<?style?>` / `<?script?>` are raw-text directives: their bodies are
             // CSS/JS, which must not be parsed as markup (braces, `<`, `>` and the
-            // like are not HRML). Everything up to the matching close is one text
+            // like are not XRML). Everything up to the matching close is one text
             // node - mirroring how HTML treats <style>/<script>.
             let children = if name == "style" || name == "script" {
                 self.parse_raw_until(&name)?
@@ -409,8 +409,8 @@ impl InnerParser {
     fn parse_raw_until(&mut self, name: &str) -> TemplateResult<Vec<Node>> {
         let mut text = String::new();
         while self.pos < self.chars.len() {
-            if self.is_hrml_closing(name) {
-                self.consume_hrml_closing();
+            if self.is_xrml_closing(name) {
+                self.consume_xrml_closing();
                 return Ok(if text.is_empty() {
                     Vec::new()
                 } else {
@@ -422,7 +422,7 @@ impl InnerParser {
         }
         Err(self.code_error(
             self.pos,
-            format!("Unclosed HRML directive '{}': missing closing tag", name),
+            format!("Unclosed XRML directive '{}': missing closing tag", name),
         ))
     }
 
@@ -514,7 +514,7 @@ impl InnerParser {
         error
     }
 
-    fn has_matching_hrml_closing(&self, name: &str) -> bool {
+    fn has_matching_xrml_closing(&self, name: &str) -> bool {
         let open_pfx = format!("<?{}", name);
         let close_pat1 = format!("</?{}", name);
         let close_pat2 = format!("<?/{}?>", name);
@@ -590,7 +590,7 @@ impl InnerParser {
         id
     }
 
-    fn parse_hrml_attributes(&mut self, tag: &str) -> TemplateResult<BTreeMap<String, String>> {
+    fn parse_xrml_attributes(&mut self, tag: &str) -> TemplateResult<BTreeMap<String, String>> {
         let mut attrs = BTreeMap::new();
         loop {
             while self.pos < self.chars.len() && self.chars[self.pos].is_whitespace() {
@@ -634,7 +634,7 @@ impl InnerParser {
                                 return Err(self.code_error(
                                     val_start,
                                     format!(
-                                        "Nested HRML directive inside attribute value of '<?{} {}=…?>' is not allowed - lift to $var form",
+                                        "Nested XRML directive inside attribute value of '<?{} {}=…?>' is not allowed - lift to $var form",
                                         tag, key
                                     ),
                                 ));
@@ -703,7 +703,7 @@ impl InnerParser {
                                 return Err(self.code_error(
                                     val_start,
                                     format!(
-                                        "Nested HRML directive inside attribute value of '<{} {}=…>' is not allowed - lift to $var form",
+                                        "Nested XRML directive inside attribute value of '<{} {}=…>' is not allowed - lift to $var form",
                                         tag, key
                                     ),
                                 ));
@@ -749,6 +749,6 @@ impl InnerParser {
 #[derive(Copy, Clone)]
 enum StopAt {
     Eof,
-    HrmlClose,
+    XrmlClose,
     HtmlClose,
 }

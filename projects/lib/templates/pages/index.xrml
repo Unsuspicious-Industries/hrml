@@ -42,7 +42,7 @@
     <p class="section-empty">The owner hasn't decided what their favorites are yet. They're still thinking about it. Possibly overthinking.</p>
 </section>
 
-<?load file="components/jukebox.hrml"?>
+<?load file="components/jukebox.xrml"?>
 
 <section class="section section-scraps">
     <h2 class="section-title">Found on the Floor</h2>

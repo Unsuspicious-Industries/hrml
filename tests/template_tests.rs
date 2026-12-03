@@ -9,7 +9,7 @@ fn setup_test_templates(test_name: &str) -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let test_dir = format!("/tmp/hrml_test_templates_{}_{}", test_name, now);
+    let test_dir = format!("/tmp/xrml_test_templates_{}_{}", test_name, now);
     let _ = fs::remove_dir_all(&test_dir);
     fs::create_dir_all(format!("{}/layouts", test_dir)).unwrap();
     fs::create_dir_all(format!("{}/pages", test_dir)).unwrap();
@@ -18,7 +18,7 @@ fn setup_test_templates(test_name: &str) -> String {
 
     // Base layout with slot
     fs::write(
-        format!("{}/layouts/base.hrml", test_dir),
+        format!("{}/layouts/base.xrml", test_dir),
         r#"<div class="layout">
 <?slot id="content"?>
     <p>Default content</p>
@@ -29,8 +29,8 @@ fn setup_test_templates(test_name: &str) -> String {
 
     // Page with block
     fs::write(
-        format!("{}/pages/test.hrml", test_dir),
-        r#"<?load file="layouts/base.hrml"?>
+        format!("{}/pages/test.xrml", test_dir),
+        r#"<?load file="layouts/base.xrml"?>
 
 <?block slot="content"?>
     <h1>Test Page</h1>
@@ -41,7 +41,7 @@ fn setup_test_templates(test_name: &str) -> String {
 
     // Component with nav
     fs::write(
-        format!("{}/components/nav.hrml", test_dir),
+        format!("{}/components/nav.xrml", test_dir),
         r#"<nav>
     <a href="/">Home</a>
     <a href="/about">About</a>
@@ -57,7 +57,7 @@ fn test_slot_and_block_replacement() {
     let test_dir = setup_test_templates("slot_block");
     let engine = Engine::new(&test_dir);
 
-    let result = engine.render("pages/test.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/test.xrml", &json!({})).unwrap();
 
     // Should not contain slot or block tags
     assert!(
@@ -104,7 +104,7 @@ fn test_slot_and_block_replacement() {
 fn test_btn_processing() {
     let test_dir = setup_test_templates("btn");
     fs::write(
-        format!("{}/pages/button_test.hrml", test_dir),
+        format!("{}/pages/button_test.xrml", test_dir),
         r##"<?btn post="/api/increment" target="#counter" swap="innerHTML"?>
     Click Me
 </?btn?>"##,
@@ -112,7 +112,7 @@ fn test_btn_processing() {
     .unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/button_test.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/button_test.xrml", &json!({})).unwrap();
 
     println!("Button test result:\n{}", result);
 
@@ -141,7 +141,7 @@ fn test_btn_processing() {
 fn test_form_processing() {
     let test_dir = setup_test_templates("form");
     fs::write(
-        format!("{}/pages/form_test.hrml", test_dir),
+        format!("{}/pages/form_test.xrml", test_dir),
         r##"<?form post="/api/submit" target="#result"?>
     <input type="text" name="name">
     <button type="submit">Submit</button>
@@ -150,7 +150,7 @@ fn test_form_processing() {
     .unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/form_test.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/form_test.xrml", &json!({})).unwrap();
 
     println!("Form test result:\n{}", result);
 
@@ -178,14 +178,14 @@ fn test_form_processing() {
 fn test_set_and_get() {
     let test_dir = setup_test_templates("var");
     fs::write(
-        format!("{}/pages/var_test.hrml", test_dir),
+        format!("{}/pages/var_test.xrml", test_dir),
         r#"<?set id="username"?>Alice</?set?>
 <p>Hello, <?get id="username"?>!</p>"#,
     )
     .unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/var_test.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/var_test.xrml", &json!({})).unwrap();
 
     // Should not contain set/get tags
     assert!(
@@ -209,8 +209,8 @@ fn test_nested_load() {
     let test_dir = setup_test_templates("nested");
 
     fs::write(
-        format!("{}/layouts/with_nav.hrml", test_dir),
-        r#"<?load file="components/nav.hrml"?>
+        format!("{}/layouts/with_nav.xrml", test_dir),
+        r#"<?load file="components/nav.xrml"?>
 <main>
 <?slot id="content"?>
     <p>Default</p>
@@ -220,8 +220,8 @@ fn test_nested_load() {
     .unwrap();
 
     fs::write(
-        format!("{}/pages/nested.hrml", test_dir),
-        r#"<?load file="layouts/with_nav.hrml"?>
+        format!("{}/pages/nested.xrml", test_dir),
+        r#"<?load file="layouts/with_nav.xrml"?>
 
 <?block slot="content"?>
     <h1>Nested Page</h1>
@@ -230,7 +230,7 @@ fn test_nested_load() {
     .unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/nested.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/nested.xrml", &json!({})).unwrap();
 
     println!("Nested test result:\n{}", result);
 
@@ -254,7 +254,7 @@ fn test_nested_load() {
 fn test_no_double_html_wrap_when_layout_is_full_document() {
     let test_dir = setup_test_templates("full_doc");
     fs::write(
-        format!("{}/layouts/doc.hrml", test_dir),
+        format!("{}/layouts/doc.xrml", test_dir),
         r#"<!DOCTYPE html>
 <html lang="en">
 <head><title><?get id="site_name"?></title></head>
@@ -266,15 +266,15 @@ fn test_no_double_html_wrap_when_layout_is_full_document() {
     .unwrap();
 
     fs::write(
-        format!("{}/pages/full_doc_page.hrml", test_dir),
-        r#"<?load file="layouts/doc.hrml"?>
+        format!("{}/pages/full_doc_page.xrml", test_dir),
+        r#"<?load file="layouts/doc.xrml"?>
 <?block slot="content"?><p>Hello</p></?block?>"#,
     )
     .unwrap();
 
     let engine = Engine::new(&test_dir).with_site_name("My Site".to_string());
     let result = engine
-        .render("pages/full_doc_page.hrml", &json!({}))
+        .render("pages/full_doc_page.xrml", &json!({}))
         .unwrap();
 
     assert_eq!(result.matches("<!DOCTYPE html>").count(), 1);
@@ -286,7 +286,7 @@ fn test_no_double_html_wrap_when_layout_is_full_document() {
 fn test_site_vars_available_in_context() {
     let test_dir = setup_test_templates("site_vars");
     fs::write(
-        format!("{}/pages/site_vars.hrml", test_dir),
+        format!("{}/pages/site_vars.xrml", test_dir),
         r#"<h1><?get id="site_name"?></h1>
 <p><?get id="site_description"?></p>
 <img src="$favicon">"#,
@@ -298,7 +298,7 @@ fn test_site_vars_available_in_context() {
         .with_description(Some("Desc".to_string()))
         .with_favicon(Some("/icon.ico".to_string()));
 
-    let result = engine.render("pages/site_vars.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/site_vars.xrml", &json!({})).unwrap();
     assert!(result.contains("<h1>Acme</h1>"));
     assert!(result.contains("<p>Desc</p>"));
     assert!(result.contains("<img src=\"/icon.ico\">"));
@@ -308,7 +308,7 @@ fn test_site_vars_available_in_context() {
 fn test_globals_available_in_context() {
     let test_dir = setup_test_templates("globals_vars");
     fs::write(
-        format!("{}/pages/globals.hrml", test_dir),
+        format!("{}/pages/globals.xrml", test_dir),
         r#"<p><?get id="globals.colors.accent"?></p>
 <p><?get id="globals.fonts.heading"?></p>"#,
     )
@@ -319,7 +319,7 @@ fn test_globals_available_in_context() {
         "fonts": { "heading": "Cormorant Garamond" }
     }));
 
-    let result = engine.render("pages/globals.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/globals.xrml", &json!({})).unwrap();
     assert!(result.contains("<p>#0ea5e9</p>"));
     assert!(result.contains("<p>Cormorant Garamond</p>"));
 }
@@ -328,24 +328,24 @@ fn test_globals_available_in_context() {
 fn test_wasm_directive_renders_window_attributes() {
     let test_dir = setup_test_templates("wasm");
     fs::write(
-        format!("{}/pages/wasm.hrml", test_dir),
+        format!("{}/pages/wasm.xrml", test_dir),
         r#"<?wasm module="/static/js/app.mjs" export="mount" props='{"mode":"3d"}'?>"#,
     )
     .unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/wasm.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/wasm.xrml", &json!({})).unwrap();
     assert!(result.contains("data-wasm-module=\"/static/js/app.mjs\""));
     assert!(result.contains("data-wasm-export=\"mount\""));
     assert!(result.contains("data-wasm-props=\"{"));
-    assert!(result.contains("class=\"hrml-wasm-window\""));
+    assert!(result.contains("class=\"xrml-wasm-window\""));
 }
 
 #[test]
 fn test_component_composition_with_bindings() {
     let test_dir = setup_test_templates("component_composition");
     fs::write(
-        format!("{}/pages/component_composition.hrml", test_dir),
+        format!("{}/pages/component_composition.xrml", test_dir),
         r#"<?component id="shell"?><section><?slot id="body"?></?slot?></section></?component?>
 <?component id="card"?><article><?slot id="body"?></?slot?></article></?component?>
 <?bind var="title"?>Composed<?/bind?>
@@ -355,7 +355,7 @@ fn test_component_composition_with_bindings() {
 
     let engine = Engine::new(&test_dir);
     let result = engine
-        .render("pages/component_composition.hrml", &json!({}))
+        .render("pages/component_composition.xrml", &json!({}))
         .unwrap();
     assert!(result.contains("<section><article><h2>Composed</h2></article></section>"));
 }
@@ -364,7 +364,7 @@ fn test_component_composition_with_bindings() {
 fn test_component_use_and_bind_and_for() {
     let test_dir = setup_test_templates("component_use");
     fs::write(
-        format!("{}/pages/component_use.hrml", test_dir),
+        format!("{}/pages/component_use.xrml", test_dir),
         r#"<?component id="card"?>
 <article class="card"><?slot id="content"?><p>Default</p></?slot?></article>
 </?component?>
@@ -385,7 +385,7 @@ fn test_component_use_and_bind_and_for() {
     let engine = Engine::new(&test_dir);
     let result = engine
         .render(
-            "pages/component_use.hrml",
+            "pages/component_use.xrml",
             &json!({
                 "data": {
                     "items": [
@@ -411,14 +411,14 @@ fn test_markdown_and_latex_directives() {
     )
     .unwrap();
     fs::write(
-        format!("{}/pages/features.hrml", test_dir),
+        format!("{}/pages/features.xrml", test_dir),
         r#"<?markdown file="content/post.md"?>
 <?latex mode="block" formula="\int_0^1 x^2 dx"?>"#,
     )
     .unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/features.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/features.xrml", &json!({})).unwrap();
     assert!(result.contains("<h1 id=\"hello\">Hello</h1>"));
     assert!(result.contains("math-inline"));
     assert!(result.contains("math-block"));
@@ -434,7 +434,7 @@ fn test_markdown_frontmatter_and_meta_tag_library() {
     )
     .unwrap();
     fs::write(
-        format!("{}/pages/taglib.hrml", test_dir),
+        format!("{}/pages/taglib.xrml", test_dir),
         r#"<?markdownfm file="content/post_fm.md" as="post"?>
 <?title value="$post.title"?>
 <?charset?>
@@ -450,7 +450,7 @@ fn test_markdown_frontmatter_and_meta_tag_library() {
     .unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/taglib.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/taglib.xrml", &json!({})).unwrap();
 
     assert!(result.contains("<h1 id=\"hello-fm\">Hello FM</h1>"));
     assert!(result.contains("<title>Frontmatter Title</title>"));
@@ -485,14 +485,14 @@ fn test_markdown_frontmatter_and_meta_tag_library() {
 fn test_unmatched_slot_keeps_default_content() {
     let test_dir = setup_test_templates("slot_default");
     fs::write(
-        format!("{}/pages/default_slot.hrml", test_dir),
-        r#"<?load file="layouts/base.hrml"?>"#,
+        format!("{}/pages/default_slot.xrml", test_dir),
+        r#"<?load file="layouts/base.xrml"?>"#,
     )
     .unwrap();
 
     let engine = Engine::new(&test_dir);
     let result = engine
-        .render("pages/default_slot.hrml", &json!({}))
+        .render("pages/default_slot.xrml", &json!({}))
         .unwrap();
 
     assert!(result.contains("Default content"));
@@ -511,7 +511,7 @@ fn test_slot_replacement_with_large_block_content() {
     );
 
     fs::write(
-        format!("{}/layouts/doc.hrml", test_dir),
+        format!("{}/layouts/doc.xrml", test_dir),
         r#"<!DOCTYPE html>
 <html><head><title>Test</title></head>
 <body>
@@ -524,16 +524,16 @@ fn test_slot_replacement_with_large_block_content() {
     .unwrap();
 
     let page_content = format!(
-        r#"<?load file="layouts/doc.hrml"?>
+        r#"<?load file="layouts/doc.xrml"?>
 <?block slot="content"?>
     <p>{}</p>
 </?block?>"#,
         long_text
     );
-    fs::write(format!("{}/pages/large.hrml", test_dir), &page_content).unwrap();
+    fs::write(format!("{}/pages/large.xrml", test_dir), &page_content).unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/large.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/large.xrml", &json!({})).unwrap();
 
     // No unprocessed tags
     assert!(!result.contains("<?load"));
@@ -567,14 +567,14 @@ fn test_slot_replacement_with_large_block_content() {
 fn test_render_fragment_does_not_wrap_html_document() {
     let test_dir = setup_test_templates("fragment");
     fs::write(
-        format!("{}/pages/fragment.hrml", test_dir),
+        format!("{}/pages/fragment.xrml", test_dir),
         r#"<section><h1>Fragment</h1></section>"#,
     )
     .unwrap();
 
     let engine = Engine::new(&test_dir);
     let result = engine
-        .render_fragment("pages/fragment.hrml", &json!({}))
+        .render_fragment("pages/fragment.xrml", &json!({}))
         .unwrap();
 
     assert_eq!(result.trim(), "<section><h1>Fragment</h1></section>");
@@ -586,7 +586,7 @@ fn test_debug() {
     use serde_json::json;
     use std::fs;
     
-    let test_dir = "/tmp/hrml_test_dir";
+    let test_dir = "/tmp/xrml_test_dir";
     let _ = fs::remove_dir_all(test_dir);
     fs::create_dir_all(test_dir).unwrap();
     fs::create_dir_all(format!("{}/layouts", test_dir)).unwrap();
@@ -594,13 +594,13 @@ fn test_debug() {
     fs::create_dir_all(format!("{}/content", test_dir)).unwrap();
     
     fs::write(
-        format!("{}/layouts/base.hrml", test_dir),
-        r#"<?load file="pages/default.hrml"?>"#,
+        format!("{}/layouts/base.xrml", test_dir),
+        r#"<?load file="pages/default.xrml"?>"#,
     )
     .unwrap();
 
     fs::write(
-        format!("{}/pages/default.hrml", test_dir),
+        format!("{}/pages/default.xrml", test_dir),
         "<!DOCTYPE html><html><head><?slot name=\"head\"?></head><body><?slot name=\"body\"?></body></html>",
     )
     .unwrap();
@@ -612,7 +612,7 @@ fn test_debug() {
     .unwrap();
     
     fs::write(
-        format!("{}/pages/taglib.hrml", test_dir),
+        format!("{}/pages/taglib.xrml", test_dir),
         r#"<?markdownfm file="content/post_fm.md" as="post"?>
 <?title value="$post.title"?>
 <?charset?>
@@ -628,6 +628,6 @@ fn test_debug() {
     .unwrap();
 
     let engine = Engine::new(&test_dir);
-    let result = engine.render("pages/taglib.hrml", &json!({})).unwrap();
+    let result = engine.render("pages/taglib.xrml", &json!({})).unwrap();
     println!("=== OUTPUT ===\n{}\n", result);
 }

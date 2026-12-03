@@ -138,7 +138,7 @@
             if (typeof fn === 'function') {
               fn();
               if (!el.innerHTML.trim()) {
-                el.innerHTML = '<div class="hrml-wasm-canvas">WASM mounted</div>';
+                el.innerHTML = '<div class="xrml-wasm-canvas">WASM mounted</div>';
               }
               return;
             }
@@ -148,7 +148,7 @@
           throw new Error('No data-wasm-module or data-wasm-src provided');
         } catch (err) {
           console.error('WASM mount failed:', err);
-          el.innerHTML = '<pre class="hrml-wasm-error">WASM error: ' + String(err) + '</pre>';
+          el.innerHTML = '<pre class="xrml-wasm-error">WASM error: ' + String(err) + '</pre>';
         }
       })();
     });

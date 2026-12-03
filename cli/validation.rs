@@ -126,7 +126,7 @@ fn run_case(case: &ValidationCase) -> ValidationRecord {
 }
 
 fn run_case_in_dir(case: &ValidationCase, root: &Path) -> Result<String, String> {
-    let page_path = root.join("pages/test.hrml");
+    let page_path = root.join("pages/test.xrml");
     fs::create_dir_all(page_path.parent().unwrap())
         .map_err(|e| format!("Failed to create pages dir: {}", e))?;
     fs::write(&page_path, &case.xrml).map_err(|e| format!("Failed to write case page: {}", e))?;
@@ -141,7 +141,7 @@ fn run_case_in_dir(case: &ValidationCase, root: &Path) -> Result<String, String>
 
     let engine = Engine::new(root.to_string_lossy().as_ref());
     engine
-        .render("pages/test.hrml", &serde_json::json!({}))
+        .render("pages/test.xrml", &serde_json::json!({}))
         .map_err(|e| e.to_string())
 }
 
@@ -150,7 +150,7 @@ fn make_temp_dir(name: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("hrml_case_{}_{}", name, now));
+    let dir = std::env::temp_dir().join(format!("xrml_case_{}_{}", name, now));
     let _ = fs::create_dir_all(&dir);
     dir
 }

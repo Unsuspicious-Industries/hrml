@@ -1,5 +1,5 @@
 {
-  description = "xrml — the HRML static site generator (eXtensible Rust Markup Language)";
+  description = "xrml — the XRML static site generator (eXtensible Rust Markup Language)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -30,7 +30,7 @@
           doCheck = false;
 
           meta = with lib; {
-            description = "Static-site generator and server for the HRML templating language";
+            description = "Static-site generator and server for the XRML templating language";
             license = licenses.mit;
             mainProgram = "xrml";
           };

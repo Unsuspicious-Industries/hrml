@@ -12,7 +12,7 @@ fn tmp_dir(name: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("hrml_test_{}_{}", name, now));
+    let dir = std::env::temp_dir().join(format!("xrml_test_{}_{}", name, now));
     fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -43,13 +43,13 @@ fn config_serializes_without_filesystem_side_effects() {
 fn engine_render_and_fragment_behavior() {
     let dir = tmp_dir("engine_render");
     fs::create_dir_all(dir.join("pages")).unwrap();
-    fs::write(dir.join("pages/test.hrml"), "<p>Hello Engine</p>").unwrap();
+    fs::write(dir.join("pages/test.xrml"), "<p>Hello Engine</p>").unwrap();
 
     let e = Engine::new(dir.to_str().unwrap());
-    let full = e.render("pages/test.hrml", &json!({})).unwrap();
+    let full = e.render("pages/test.xrml", &json!({})).unwrap();
     assert!(full.contains("<html") && full.contains("<p>Hello Engine</p>"));
 
-    let frag = e.render_fragment("pages/test.hrml", &json!({})).unwrap();
+    let frag = e.render_fragment("pages/test.xrml", &json!({})).unwrap();
     assert!(frag.contains("<p>Hello Engine</p>") && !frag.contains("<html"));
 }
 
@@ -58,11 +58,11 @@ fn router_from_pages_dir_and_resolve() {
     let dir = tmp_dir("router_pages");
     let pages = dir.join("pages");
     fs::create_dir_all(&pages).unwrap();
-    fs::write(pages.join("index.hrml"), "index").unwrap();
+    fs::write(pages.join("index.xrml"), "index").unwrap();
     fs::create_dir_all(pages.join("blog")).unwrap();
-    fs::write(pages.join("blog").join("[slug].hrml"), "post").unwrap();
+    fs::write(pages.join("blog").join("[slug].xrml"), "post").unwrap();
     fs::create_dir_all(pages.join("docs")).unwrap();
-    fs::write(pages.join("docs").join("[...rest].hrml"), "docs").unwrap();
+    fs::write(pages.join("docs").join("[...rest].xrml"), "docs").unwrap();
 
     let router = Router::from_pages_dir(&pages);
     // should have at least 3 routes
@@ -85,8 +85,8 @@ fn ssg_build_generates_files_and_sitemap() {
     let src = tmp_dir("ssg_src");
     let pages = src.join("pages");
     fs::create_dir_all(&pages).unwrap();
-    fs::write(pages.join("index.hrml"), "<p>Home</p>").unwrap();
-    fs::write(pages.join("about.hrml"), "<p>About</p>").unwrap();
+    fs::write(pages.join("index.xrml"), "<p>Home</p>").unwrap();
+    fs::write(pages.join("about.xrml"), "<p>About</p>").unwrap();
 
     let out = tmp_dir("ssg_out");
 

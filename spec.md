@@ -1,8 +1,8 @@
-# HRML Specification
+# XRML Specification
 
 ## Scope
 
-HRML is a Rust-native framework for server-rendered HTML applications with filesystem-based API endpoints.
+XRML is a Rust-native framework for server-rendered HTML applications with filesystem-based API endpoints.
 
 ## Configuration
 
@@ -56,7 +56,7 @@ sql = "select name, initials, role, bio, website from public_people order by nam
 fixture = "fixtures/public_people.json"
 ```
 
-```hrml
+```xrml
 <?query name="public_people" as="people"?>
 <?map over="people" as="person"?>
   <h3>$person.name</h3>
@@ -100,12 +100,12 @@ uses a decimal publication counter and hashes the canonical public rows, not
 private store bytes, metadata or SQLite page layout.
 
 Markdown headings retain explicit `{#id}` attributes. Otherwise their IDs use
-HRML's ASCII `slugify` of heading text and inline code, with `-2`, `-3`, … for
+XRML's ASCII `slugify` of heading text and inline code, with `-2`, `-3`, … for
 collisions. Empty slugs use the heading's document position, `heading-N`.
 Generated IDs avoid explicit IDs; duplicate explicit IDs remain author-owned.
 These anchors do not change rendered heading text, code or math.
 
-Unknown HRML directives are errors. Ordinary HTML and registered custom tags
+Unknown XRML directives are errors. Ordinary HTML and registered custom tags
 remain distinct from unknown processing directives.
 
 ### Styling
@@ -144,11 +144,11 @@ remain distinct from unknown processing directives.
 
 ## Routing
 
-- `GET /` -> `templates/pages/index.hrml`
-- `GET /<name>` -> `templates/pages/<name>.hrml`
+- `GET /` -> `templates/pages/index.xrml`
+- `GET /<name>` -> `templates/pages/<name>.xrml`
 - `GET|POST|DELETE /api/*` -> Rust backend runtime
 - `/static/*` -> static file service
-- `/hrml.js` -> built-in client runtime
+- `/xrml.js` -> built-in client runtime
 
 ## Endpoint Runtime (Rust)
 
@@ -156,14 +156,14 @@ Endpoint source root: `<paths.endpoints>/api`
 
 Resolution order per request:
 
-1. `<module>/<action>.hrml` (if action exists)
-2. `<module>_<action>.hrml` (if action exists)
-3. `<module>.hrml`
+1. `<module>/<action>.xrml` (if action exists)
+2. `<module>_<action>.xrml` (if action exists)
+3. `<module>.xrml`
 4. same order with `.html`
 5. same order with `.txt`
 6. same order with `.json`
 
-Context passed to `.hrml` endpoint templates:
+Context passed to `.xrml` endpoint templates:
 
 - `id`: numeric segment when present
 - `action`: action segment when present
@@ -175,7 +175,7 @@ Context passed to `.hrml` endpoint templates:
 
 ## Client Runtime
 
-`/hrml.js` handles:
+`/xrml.js` handles:
 
 - `data-post` click actions
 - `data-get` click actions

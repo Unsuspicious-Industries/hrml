@@ -1,14 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "name": "HRML",
-  "scopeName": "text.html.hrml",
+  "name": "XRML",
+  "scopeName": "text.html.xrml",
   "patterns": [
-    { "include": "#hrml-processing-instructions" },
+    { "include": "#xrml-processing-instructions" },
     { "include": "#variable" },
     { "include": "text.html.basic" }
   ],
   "repository": {
-    "hrml-processing-instructions": {
+    "xrml-processing-instructions": {
       "patterns": [
         { "include": "#directive-close" },
         { "include": "#style-block" },
@@ -20,62 +20,62 @@
 
     "directive-close": {
       "comment": "Closing tags accept both spellings the parser allows: </?name?> and <?/name?>, for any directive or named-tag prop.",
-      "name": "meta.tag.template.close.hrml",
+      "name": "meta.tag.template.close.xrml",
       "match": "(</\\?|<\\?/)([\\w][\\w.-]*)\\s*(\\?>)",
       "captures": {
-        "1": { "name": "punctuation.definition.tag.begin.hrml" },
-        "2": { "name": "entity.name.tag.hrml" },
-        "3": { "name": "punctuation.definition.tag.end.hrml" }
+        "1": { "name": "punctuation.definition.tag.begin.xrml" },
+        "2": { "name": "entity.name.tag.xrml" },
+        "3": { "name": "punctuation.definition.tag.end.xrml" }
       }
     },
 
     "style-block": {
       "name": "meta.embedded.block.css",
       "begin": "(<\\?style(?:\\s+scoped|\\s+global)?\\s*\\?>)",
-      "beginCaptures": { "1": { "name": "meta.tag.template.hrml" } },
+      "beginCaptures": { "1": { "name": "meta.tag.template.xrml" } },
       "end": "(<\\?/style\\?>|</\\?style\\?>)",
-      "endCaptures": { "1": { "name": "meta.tag.template.hrml" } },
+      "endCaptures": { "1": { "name": "meta.tag.template.xrml" } },
       "patterns": [{ "include": "source.css" }]
     },
     "script-block": {
       "name": "meta.embedded.block.javascript",
       "begin": "(<\\?script\\s*\\?>)",
-      "beginCaptures": { "1": { "name": "meta.tag.template.hrml" } },
+      "beginCaptures": { "1": { "name": "meta.tag.template.xrml" } },
       "end": "(<\\?/script\\?>|</\\?script\\?>)",
-      "endCaptures": { "1": { "name": "meta.tag.template.hrml" } },
+      "endCaptures": { "1": { "name": "meta.tag.template.xrml" } },
       "patterns": [{ "include": "source.js" }]
     },
 
     "directive-keyword-open": {
       "comment": "Built-in directives get keyword colouring; everything else (named-tag props like <?title?>) still highlights as a tag via #directive-open.",
-      "name": "meta.tag.template.hrml",
+      "name": "meta.tag.template.xrml",
       "begin": "(<\\?)(if|else|for|map|use|block|slot|component|bind|set|get|data|record|list|field|items|item|filter|sort|slice|load|mdx|markdown|markdownfm|latex|pure|wasm|btn|link|form|meta|linktag|title|og|twitter|charset|viewport|canonical|description|robots|stylesheet|script|style)\\b",
       "beginCaptures": {
-        "1": { "name": "punctuation.definition.tag.begin.hrml" },
-        "2": { "name": "keyword.control.directive.hrml" }
+        "1": { "name": "punctuation.definition.tag.begin.xrml" },
+        "2": { "name": "keyword.control.directive.xrml" }
       },
       "end": "(/?\\?>)",
-      "endCaptures": { "1": { "name": "punctuation.definition.tag.end.hrml" } },
+      "endCaptures": { "1": { "name": "punctuation.definition.tag.end.xrml" } },
       "patterns": [{ "include": "#tag-internals" }]
     },
 
     "directive-open": {
       "comment": "Generic directive / named-tag component prop: any <?word ...?>.",
-      "name": "meta.tag.template.prop.hrml",
+      "name": "meta.tag.template.prop.xrml",
       "begin": "(<\\?)([\\w][\\w.-]*)",
       "beginCaptures": {
-        "1": { "name": "punctuation.definition.tag.begin.hrml" },
-        "2": { "name": "entity.name.tag.hrml" }
+        "1": { "name": "punctuation.definition.tag.begin.xrml" },
+        "2": { "name": "entity.name.tag.xrml" }
       },
       "end": "(/?\\?>)",
-      "endCaptures": { "1": { "name": "punctuation.definition.tag.end.hrml" } },
+      "endCaptures": { "1": { "name": "punctuation.definition.tag.end.xrml" } },
       "patterns": [{ "include": "#tag-internals" }]
     },
 
     "tag-internals": {
       "patterns": [
         {
-          "name": "entity.other.attribute-name.hrml",
+          "name": "entity.other.attribute-name.xrml",
           "match": "\\b(by|count|data|file|from|id|as|cond|in|item|index|endpoint|method|order|over|cache|start|target|swap|post|get|scoped|global|slot|var|value|op|mode|formula|content|href|src|name|export|module|props|class|defer|where)\\b"
         },
         { "include": "#string-double" },
@@ -84,31 +84,31 @@
     },
 
     "string-double": {
-      "name": "string.quoted.double.hrml",
+      "name": "string.quoted.double.xrml",
       "begin": "\"",
       "end": "\"",
       "patterns": [
-        { "name": "constant.character.escape.hrml", "match": "\\\\." },
+        { "name": "constant.character.escape.xrml", "match": "\\\\." },
         { "include": "#variable" }
       ]
     },
     "string-single": {
-      "name": "string.quoted.single.hrml",
+      "name": "string.quoted.single.xrml",
       "begin": "'",
       "end": "'",
       "patterns": [
-        { "name": "constant.character.escape.hrml", "match": "\\\\." },
+        { "name": "constant.character.escape.xrml", "match": "\\\\." },
         { "include": "#variable" }
       ]
     },
 
     "variable": {
       "comment": "$-prefixed references, including dotted paths ($post.title) — highlighted in text, attributes, and embedded content.",
-      "name": "variable.other.hrml",
+      "name": "variable.other.xrml",
       "match": "(\\$)([\\w][\\w.-]*)",
       "captures": {
-        "1": { "name": "punctuation.definition.variable.hrml" },
-        "2": { "name": "variable.other.hrml" }
+        "1": { "name": "punctuation.definition.variable.xrml" },
+        "2": { "name": "variable.other.xrml" }
       }
     }
   }

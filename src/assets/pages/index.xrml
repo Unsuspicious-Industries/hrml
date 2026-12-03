@@ -1,4 +1,4 @@
-<?load file="layouts/base.hrml"?>
+<?load file="layouts/base.xrml"?>
 <?block slot="content"?>
     <div class="hero">
         <h1><?get id="site_name"?></h1>
@@ -7,7 +7,7 @@
     
     <div class="card">
         <h2>Source files</h2>
-        <p>Edit <code>templates/pages/index.hrml</code> to customize this page.</p>
+        <p>Edit <code>templates/pages/index.xrml</code> to customize this page.</p>
         <p>Add endpoint templates in <code>endpoints/api/</code> for dynamic functionality.</p>
     </div>
 </?block?>

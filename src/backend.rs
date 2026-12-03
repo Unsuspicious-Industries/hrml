@@ -86,7 +86,7 @@ impl Runtime {
     }
 
     fn find_template_path(&self, module: &str, action: &str) -> Option<PathBuf> {
-        self.find_path(module, action, "hrml")
+        self.find_path(module, action, "xrml")
     }
 
     fn find_text_path(&self, module: &str, action: &str) -> Option<PathBuf> {

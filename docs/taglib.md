@@ -1,4 +1,4 @@
-# HRML Tag Library
+# XRML Tag Library
 
 This document describes the built-in tag library, metadata tags, and extension model.
 
@@ -52,7 +52,7 @@ For meta-like tags, values prefixed with `$` are resolved from template context.
 
 Example:
 
-```hrml
+```xrml
 <?set id="page_title" value="USI"?>
 <?title value="$page_title"?>
 <?og name="title" content="$page_title"?>
@@ -115,7 +115,7 @@ layouts, pages, optionally under a `mount` namespace), mode token tables
 
 ## OXML (Oxidized Markup Language)
 
-For Rust-native composable HTML construction, HRML exposes OXML utilities in `src/features/oxml.rs`.
+For Rust-native composable HTML construction, XRML exposes OXML utilities in `src/features/oxml.rs`.
 
 Key types:
 
@@ -134,7 +134,7 @@ Core algebraic operations:
 Example:
 
 ```rust
-use hrml::features::{doc, ONode};
+use xrml::features::{doc, ONode};
 
 let head = ONode::elem("title").text("USI").build();
 

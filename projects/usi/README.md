@@ -1,6 +1,6 @@
 # Unsuspicious Industries — Website
 
-The [unsuspicious.org](https://unsuspicious.org) website, built with [HRML](https://github.com/Unsuspicious-Industries/hrml).
+The [unsuspicious.org](https://unsuspicious.org) website, built with [XRML](https://github.com/Unsuspicious-Industries/xrml).
 
 ## Prerequisites
 
@@ -13,8 +13,8 @@ cargo install xrml
 Or from source:
 
 ```bash
-git clone https://github.com/Unsuspicious-Industries/hrml
-cd hrml
+git clone https://github.com/Unsuspicious-Industries/xrml
+cd xrml
 cargo install --path .
 ```
 
@@ -40,7 +40,7 @@ Static output goes to `dist/`.
 usi/
 ├── xrml.toml                 # Project config
 ├── templates/
-│   ├── layouts/base.hrml     # Master layout
+│   ├── layouts/base.xrml     # Master layout
 │   ├── components/            # Reusable components (auto-registered)
 │   └── pages/                 # Page templates → routes
 ├── data/
@@ -57,8 +57,8 @@ usi/
 
 ## Adding Pages
 
-1. Create a `.hrml` file in `templates/pages/`
-2. Add a nav link in `templates/components/nav.hrml`
+1. Create a `.xrml` file in `templates/pages/`
+2. Add a nav link in `templates/components/nav.xrml`
 3. Rebuild
 
 ## License

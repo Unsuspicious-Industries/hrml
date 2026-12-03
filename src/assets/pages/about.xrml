@@ -1,0 +1,5 @@
+<?load file="layouts/base.xrml"?>
+<?block slot="content"?>
+    <h1>About</h1>
+    <p>Edit <code>templates/pages/about.xrml</code> to describe the project.</p>
+</?block?>

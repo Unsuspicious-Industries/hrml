@@ -1,4 +1,4 @@
-// HRML Router
+// XRML Router
 //
 // File-based routing with dynamic route parameters, catch-all routes,
 // and route guards. Maps URL paths to template files automatically.
@@ -26,7 +26,7 @@ impl Route {
         let rel = file.strip_prefix(base).ok()?;
         let rel_str = rel.to_string_lossy().replace('\\', "/");
 
-        if !rel_str.ends_with(".hrml") {
+        if !rel_str.ends_with(".xrml") {
             return None;
         }
 
@@ -46,7 +46,7 @@ impl Route {
         let path = template
             .trim_start_matches("pages/")
             .trim_start_matches("templates/pages/")
-            .trim_end_matches(".hrml")
+            .trim_end_matches(".xrml")
             .trim_end_matches("/index");
 
         if path.is_empty() || path == "index" {
@@ -215,21 +215,21 @@ mod tests {
 
     #[test]
     fn template_to_url_index() {
-        assert_eq!(Route::template_to_url("pages/index.hrml"), "/");
+        assert_eq!(Route::template_to_url("pages/index.xrml"), "/");
     }
 
     #[test]
     fn template_to_url_static() {
-        assert_eq!(Route::template_to_url("pages/about.hrml"), "/about");
-        assert_eq!(Route::template_to_url("pages/blog.hrml"), "/blog");
-        assert_eq!(Route::template_to_url("pages/blog/index.hrml"), "/blog");
+        assert_eq!(Route::template_to_url("pages/about.xrml"), "/about");
+        assert_eq!(Route::template_to_url("pages/blog.xrml"), "/blog");
+        assert_eq!(Route::template_to_url("pages/blog/index.xrml"), "/blog");
     }
 
     #[test]
     fn template_to_url_nested() {
-        assert_eq!(Route::template_to_url("pages/blog/post.hrml"), "/blog/post");
+        assert_eq!(Route::template_to_url("pages/blog/post.xrml"), "/blog/post");
         assert_eq!(
-            Route::template_to_url("pages/docs/api/index.hrml"),
+            Route::template_to_url("pages/docs/api/index.xrml"),
             "/docs/api"
         );
     }
@@ -237,11 +237,11 @@ mod tests {
     #[test]
     fn template_to_url_dynamic() {
         assert_eq!(
-            Route::template_to_url("pages/blog/[slug].hrml"),
+            Route::template_to_url("pages/blog/[slug].xrml"),
             "/blog/[slug]"
         );
         assert_eq!(
-            Route::template_to_url("pages/users/[id].hrml"),
+            Route::template_to_url("pages/users/[id].xrml"),
             "/users/[id]"
         );
     }
@@ -249,7 +249,7 @@ mod tests {
     #[test]
     fn template_to_url_catch_all() {
         assert_eq!(
-            Route::template_to_url("pages/docs/[...rest].hrml"),
+            Route::template_to_url("pages/docs/[...rest].xrml"),
             "/docs/[...rest]"
         );
     }
@@ -258,7 +258,7 @@ mod tests {
     fn match_static_url() {
         let route = Route {
             path: "/about".to_string(),
-            template: "pages/about.hrml".to_string(),
+            template: "pages/about.xrml".to_string(),
             kind: RouteKind::Static,
             params: vec![],
         };
@@ -271,7 +271,7 @@ mod tests {
     fn match_dynamic_url() {
         let route = Route {
             path: "/blog/[slug]".to_string(),
-            template: "pages/blog/[slug].hrml".to_string(),
+            template: "pages/blog/[slug].xrml".to_string(),
             kind: RouteKind::Dynamic("slug".to_string()),
             params: vec!["slug".to_string()],
         };
@@ -284,7 +284,7 @@ mod tests {
     fn match_catch_all_url() {
         let route = Route {
             path: "/docs/[...rest]".to_string(),
-            template: "pages/docs/[...rest].hrml".to_string(),
+            template: "pages/docs/[...rest].xrml".to_string(),
             kind: RouteKind::CatchAll,
             params: vec!["rest".to_string()],
         };
@@ -298,7 +298,7 @@ mod tests {
     fn match_multiple_dynamic_params() {
         let route = Route {
             path: "/users/[id]/posts/[postId]".to_string(),
-            template: "pages/users/[id]/posts/[postId].hrml".to_string(),
+            template: "pages/users/[id]/posts/[postId].xrml".to_string(),
             kind: RouteKind::Dynamic("postId".to_string()),
             params: vec!["id".to_string(), "postId".to_string()],
         };
@@ -312,13 +312,13 @@ mod tests {
         let mut router = Router::new();
         router.routes.push(Route {
             path: "/blog".to_string(),
-            template: "pages/blog/index.hrml".to_string(),
+            template: "pages/blog/index.xrml".to_string(),
             kind: RouteKind::Static,
             params: vec![],
         });
         router.routes.push(Route {
             path: "/blog/[slug]".to_string(),
-            template: "pages/blog/[slug].hrml".to_string(),
+            template: "pages/blog/[slug].xrml".to_string(),
             kind: RouteKind::Dynamic("slug".to_string()),
             params: vec!["slug".to_string()],
         });

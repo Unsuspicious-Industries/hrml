@@ -10,7 +10,7 @@ favicon = "/static/favicon.ico"
 # <?component?> under components/ is auto-registered, so a page is just its
 # <?block?> fills — no import list to maintain.
 [templates]
-layout = "layouts/base.hrml"
+layout = "layouts/base.xrml"
 
 [globals]
 primary = "#1f2937"

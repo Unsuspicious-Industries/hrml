@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?get id="site_name"?></title>
     <link rel="stylesheet" href="/static/css/style.css">
-    <script src="/hrml.js"></script>
+    <script src="/xrml.js"></script>
 </head>
 <body>
-    <?load file="components/nav.hrml"?>
+    <?load file="components/nav.xrml"?>
     
     <main class="container">
         <?slot id="content"?>

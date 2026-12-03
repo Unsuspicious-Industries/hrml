@@ -1,7 +1,7 @@
-// HRML Static Site Generator
+// XRML Static Site Generator
 //
 // Unix philosophy: one job, do it well.
-// Reads .hrml templates from a directory, renders each to HTML, writes to output.
+// Reads .xrml templates from a directory, renders each to HTML, writes to output.
 // No magic, no config files, just files in → files out.
 
 use crate::template::Engine;
@@ -81,7 +81,7 @@ impl SSG {
                 let sub_out = out_dir.join(path.file_name().unwrap());
                 fs::create_dir_all(&sub_out).map_err(|e| e.to_string())?;
                 self.render_pages(&path, &sub_out, report)?;
-            } else if path.extension().map(|e| e == "hrml").unwrap_or(false) {
+            } else if path.extension().map(|e| e == "xrml").unwrap_or(false) {
                 let stem = path.file_stem().unwrap().to_string_lossy();
 
                 // Skip dynamic routes (contain [ or ])
@@ -122,7 +122,7 @@ impl SSG {
 
     fn path_to_url(&self, rel_path: &str, stem: &str) -> String {
         let path = rel_path
-            .trim_end_matches(".hrml")
+            .trim_end_matches(".xrml")
             .trim_end_matches("/index");
 
         if path.is_empty() || path == "index" {
@@ -153,11 +153,11 @@ impl SSG {
     }
 
     fn generate_404(&self, report: &mut BuildReport) -> Result<(), String> {
-        // Check for 404.hrml in pages dir
-        let not_found = self.pages_dir.join("404.hrml");
+        // Check for 404.xrml in pages dir
+        let not_found = self.pages_dir.join("404.xrml");
         let html = if not_found.exists() {
             self.engine
-                .render("404.hrml", &self.data)
+                .render("404.xrml", &self.data)
                 .unwrap_or_else(|_| self.default_404())
         } else {
             self.default_404()
@@ -167,7 +167,7 @@ impl SSG {
         fs::write(&out_path, &html).map_err(|e| e.to_string())?;
         report.add_page(
             "/404".to_string(),
-            "404.hrml".to_string(),
+            "404.xrml".to_string(),
             out_path.to_string_lossy().to_string(),
         );
 

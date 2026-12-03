@@ -5,11 +5,11 @@ use std::fs;
 fn define_and_use_simple_component() {
     let env = TestEnv::new("unit_comp_basic");
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?component id="x"?><span>X</span></?component?>
 <?use id="x"?></?use?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(out.contains("<span>X</span>"));
 }
 
@@ -17,11 +17,11 @@ fn define_and_use_simple_component() {
 fn component_slots_and_defaults() {
     let env = TestEnv::new("unit_comp_slots");
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?component id="c"?><article><?slot id="body"?>Default</?slot?></article></?component?>
 <?use id="c"?><?block slot="body"?>Custom</?block?></?use?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(out.contains("<article>"));
     assert!(out.contains("Custom"));
     assert!(!out.contains("Default"));
@@ -31,7 +31,7 @@ fn component_slots_and_defaults() {
 fn component_use_applies_child_bindings_before_render() {
     let env = TestEnv::new("unit_comp_child_bindings");
     env.write(
-        "components/card.hrml",
+        "components/card.xrml",
         r#"<?component id="card"?>
 <?bind var="href"/?>
 <?bind var="title"/?>
@@ -43,14 +43,14 @@ fn component_use_applies_child_bindings_before_render() {
 </?component?>"#,
     );
     env.write(
-        "pages/test.hrml",
-        r#"<?load file="components/card.hrml"?>
+        "pages/test.xrml",
+        r#"<?load file="components/card.xrml"?>
 <?use id="card"?>
 <?bind var="href"?>/product<?/bind?>
 <?bind var="title"?>Hello<?/bind?>
 </?use?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(
         out.contains("<a href=\"/product\"><h3>Hello</h3></a>"),
         "component child bindings failed: {}",
@@ -65,20 +65,20 @@ fn undefined_component_use_is_detected() {
 
     let env = TestEnv::new("unit_undefined_use");
     env.write(
-        "components/card.hrml",
+        "components/card.xrml",
         r#"<?component id="card"?><div class="card"><?slot id="content"?></div><?/component?>"#,
     );
     env.write(
-        "pages/ok.hrml",
+        "pages/ok.xrml",
         r#"<?use id="card"?><?block slot="content"?>x<?/block?></?use?>"#,
     );
     env.write(
-        "pages/bad.hrml",
+        "pages/bad.xrml",
         r#"<?use id="crad"?></?use?>"#, // typo
     );
 
     let mut project = Project::new(Config::default()).with_base_path(&env.dir());
-    for f in ["components/card.hrml", "pages/ok.hrml", "pages/bad.hrml"] {
+    for f in ["components/card.xrml", "pages/ok.xrml", "pages/bad.xrml"] {
         let src = std::fs::read_to_string(env.dir().join(f)).unwrap();
         project.add_file(f.to_string(), src);
     }
@@ -87,7 +87,7 @@ fn undefined_component_use_is_detected() {
     let undefined = project.undefined_component_uses();
     assert_eq!(
         undefined,
-        vec![("pages/bad.hrml".to_string(), "crad".to_string())],
+        vec![("pages/bad.xrml".to_string(), "crad".to_string())],
         "expected only the typo'd use to be flagged, got {:?}",
         undefined
     );
@@ -97,13 +97,13 @@ fn undefined_component_use_is_detected() {
 fn use_attributes_are_props_and_enable_instance_style_override() {
     let env = TestEnv::new("unit_use_attr_override");
     env.write(
-        "layouts/base.hrml",
+        "layouts/base.xrml",
         r#"<head><?styles?></head><body><?slot id="content"?></?slot?></body>"#,
     );
     // The component exposes a CSS-variable hook via a `style` prop. When
     // set it renders an inline style; otherwise just the class.
     env.write(
-        "components/badge.hrml",
+        "components/badge.xrml",
         r#"<?component id="badge"?>
 <?style?>.badge { color: var(--badge-accent, #111); }<?/style?>
 <?if cond="$style"?>
@@ -114,15 +114,15 @@ fn use_attributes_are_props_and_enable_instance_style_override() {
 <?/component?>"#,
     );
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?use id="badge" style="--badge-accent: #c00"?><?block slot="content"?>A<?/block?></?use?>
 <?use id="badge"?><?block slot="content"?>B<?/block?></?use?>"#,
     );
 
     let out = env
         .engine()
-        .with_default_layout(Some("layouts/base.hrml".to_string()))
-        .render("pages/test.hrml", &serde_json::json!({}))
+        .with_default_layout(Some("layouts/base.xrml".to_string()))
+        .render("pages/test.xrml", &serde_json::json!({}))
         .unwrap();
 
     assert!(
@@ -146,11 +146,11 @@ fn use_attributes_are_props_and_enable_instance_style_override() {
 fn component_styles_are_hoisted_and_tree_shaken() {
     let env = TestEnv::new("unit_component_styles");
     env.write(
-        "layouts/base.hrml",
+        "layouts/base.xrml",
         r#"<head><?styles?></head><body><?slot id="content"?></?slot?></body>"#,
     );
     env.write(
-        "components/card.hrml",
+        "components/card.xrml",
         r#"<?component id="card"?>
 <?style?>.card { color: $globals.ink; }<?/style?>
 <div class="card"><?slot id="content"?></div>
@@ -158,22 +158,22 @@ fn component_styles_are_hoisted_and_tree_shaken() {
     );
     // Defined but never used - its CSS must NOT ship.
     env.write(
-        "components/banner.hrml",
+        "components/banner.xrml",
         r#"<?component id="banner"?>
 <?style?>.banner { color: hotpink; }<?/style?>
 <div class="banner"></div>
 <?/component?>"#,
     );
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?use id="card"?><?block slot="content"?>hi<?/block?></?use?>"#,
     );
 
     let out = env
         .engine()
-        .with_default_layout(Some("layouts/base.hrml".to_string()))
+        .with_default_layout(Some("layouts/base.xrml".to_string()))
         .with_globals(serde_json::json!({ "ink": "#111" }))
-        .render("pages/test.hrml", &serde_json::json!({}))
+        .render("pages/test.xrml", &serde_json::json!({}))
         .unwrap();
 
     assert!(out.contains("<style>"), "no hoisted style block: {}", out);
@@ -200,19 +200,19 @@ fn component_styles_are_hoisted_and_tree_shaken() {
 fn prop_default_fills_only_when_unset() {
     let env = TestEnv::new("unit_prop_default");
     env.write(
-        "components/grid.hrml",
+        "components/grid.xrml",
         r#"<?component id="grid"?>
 <?bind var="cols" default="3"/?>
 <div class="grid-$cols"><?slot id="content"?></div>
 <?/component?>"#,
     );
     env.write(
-        "pages/test.hrml",
-        r#"<?load file="components/grid.hrml"?>
+        "pages/test.xrml",
+        r#"<?load file="components/grid.xrml"?>
 <?use id="grid"?><?block slot="content"?>A<?/block?></?use?>
 <?use id="grid"?><?cols?>2<?/cols?><?block slot="content"?>B<?/block?></?use?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(
         out.contains(r#"<div class="grid-3">A</div>"#),
         "default not used: {}",
@@ -230,7 +230,7 @@ fn named_tag_props_bind_like_explicit_bind() {
     // `<?title?>…<?/title?>` inside `<?use?>` is sugar for `<?bind var="title">`.
     let env = TestEnv::new("unit_comp_named_props");
     env.write(
-        "components/card.hrml",
+        "components/card.xrml",
         r#"<?component id="card"?>
 <?bind var="href"/?>
 <?bind var="title"/?>
@@ -242,14 +242,14 @@ fn named_tag_props_bind_like_explicit_bind() {
 </?component?>"#,
     );
     env.write(
-        "pages/test.hrml",
-        r#"<?load file="components/card.hrml"?>
+        "pages/test.xrml",
+        r#"<?load file="components/card.xrml"?>
 <?use id="card"?>
 <?href?>/product<?/href?>
 <?title?>Hello<?/title?>
 </?use?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(
         out.contains("<a href=\"/product\"><h3>Hello</h3></a>"),
         "named-tag props failed: {}",
@@ -261,7 +261,7 @@ fn named_tag_props_bind_like_explicit_bind() {
 fn usi_card_component_renders_bound_content() {
     let env = TestEnv::new("unit_usi_card_component");
     env.write(
-        "components/card.hrml",
+        "components/card.xrml",
         r##"<?component id="card-cmp"?>
 <?bind var="href"/?>
 <?bind var="icon"/?>
@@ -297,8 +297,8 @@ fn usi_card_component_renders_bound_content() {
 <?/component?>"##,
     );
     env.write(
-        "pages/test.hrml",
-        r#"<?load file="components/card.hrml"?>
+        "pages/test.xrml",
+        r#"<?load file="components/card.xrml"?>
 <?use id="card-cmp"?>
     <?bind var="href"?>/product<?/bind?>
     <?bind var="icon"?>code<?/bind?>
@@ -306,7 +306,7 @@ fn usi_card_component_renders_bound_content() {
     <?bind var="text"?>Investigating interaction combinators.<?/bind?>
 </?use?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(out.contains("href=\"/product\""), "missing href: {}", out);
     assert!(
         out.contains("class=\"card-title\">Dynamic Formal Systems</h3>"),
@@ -327,25 +327,25 @@ fn default_layout_wraps_a_page_with_no_loads() {
     // with the auto-imports loaded ahead of it - so the author writes only blocks.
     let env = TestEnv::new("unit_default_layout");
     env.write(
-        "layouts/base.hrml",
+        "layouts/base.xrml",
         r#"<main><?slot id="content"?></?slot?></main>"#,
     );
     env.write(
-        "components/hi.hrml",
+        "components/hi.xrml",
         r#"<?component id="hi"?><p class="hi">Hello</p></?component?>"#,
     );
-    env.write("_imports.hrml", r#"<?load file="components/hi.hrml"?>"#);
+    env.write("_imports.xrml", r#"<?load file="components/hi.xrml"?>"#);
     // No <?load?> here - just the content block and a component use.
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?block slot="content"?><?use id="hi"?></?use?><span>body</span></?block?>"#,
     );
 
     let out = env
         .engine()
-        .with_default_layout(Some("layouts/base.hrml".to_string()))
-        .with_auto_imports(vec!["_imports.hrml".to_string()])
-        .render("pages/test.hrml", &serde_json::json!({}))
+        .with_default_layout(Some("layouts/base.xrml".to_string()))
+        .with_auto_imports(vec!["_imports.xrml".to_string()])
+        .render("pages/test.xrml", &serde_json::json!({}))
         .unwrap();
 
     assert!(out.contains("<main>"), "layout not applied: {}", out);
@@ -367,16 +367,16 @@ fn implicit_content_block_and_auto_discovery() {
     // component is discovered from components/ with no import file at all.
     let env = TestEnv::new("unit_implicit_block");
     env.write(
-        "layouts/base.hrml",
+        "layouts/base.xrml",
         r#"<main><?slot id="content"?></?slot?></main>"#,
     );
     env.write(
-        "components/hi.hrml",
+        "components/hi.xrml",
         r#"<?component id="hi"?><p class="hi">Hi $who</p></?component?>"#,
     );
     // No block wrapper, no <?load?>, no _imports - just data + body.
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?set id="who" value="world"/?>
 <?use id="hi"?></?use?>
 <span>tail</span>"#,
@@ -384,8 +384,8 @@ fn implicit_content_block_and_auto_discovery() {
 
     let out = env
         .engine()
-        .with_default_layout(Some("layouts/base.hrml".to_string()))
-        .render("pages/test.hrml", &serde_json::json!({}))
+        .with_default_layout(Some("layouts/base.xrml".to_string()))
+        .render("pages/test.xrml", &serde_json::json!({}))
         .unwrap();
 
     assert!(out.contains("<main>"), "layout not applied: {}", out);
@@ -405,11 +405,11 @@ fn implicit_content_block_and_auto_discovery() {
 fn imported_component_available_inside_loaded_layout_slot() {
     let env = TestEnv::new("unit_imported_component_layout_slot");
     env.write(
-        "layouts/base.hrml",
+        "layouts/base.xrml",
         r#"<body><?slot id="content"?></?slot?></body>"#,
     );
     env.write(
-        "components/card.hrml",
+        "components/card.xrml",
         r##"<?component id="card-cmp"?>
 <?bind var="href"/?>
 <?bind var="icon"/?>
@@ -434,11 +434,11 @@ fn imported_component_available_inside_loaded_layout_slot() {
 <?/if?>
 <?/component?>"##,
     );
-    env.write("_imports.hrml", r#"<?load file="components/card.hrml"?>"#);
+    env.write("_imports.xrml", r#"<?load file="components/card.xrml"?>"#);
     env.write(
-        "pages/test.hrml",
-        r#"<?load file="layouts/base.hrml"?>
-<?load file="_imports.hrml"?>
+        "pages/test.xrml",
+        r#"<?load file="layouts/base.xrml"?>
+<?load file="_imports.xrml"?>
 <?block slot="content"?>
 <?use id="card-cmp"?>
     <?bind var="href"?>/product<?/bind?>
@@ -448,7 +448,7 @@ fn imported_component_available_inside_loaded_layout_slot() {
 </?use?>
 </?block?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(out.contains("href=\"/product\""), "missing href: {}", out);
     assert!(out.contains("#icon-code"), "missing icon ref: {}", out);
     assert!(
@@ -462,28 +462,28 @@ fn imported_component_available_inside_loaded_layout_slot() {
 fn named_tag_props_through_layout_slot() {
     let env = TestEnv::new("unit_named_props_layout");
     env.write(
-        "layouts/base.hrml",
+        "layouts/base.xrml",
         r#"<body><?slot id="content"?></?slot?></body>"#,
     );
     env.write(
-        "components/card.hrml",
+        "components/card.xrml",
         r##"<?component id="card-cmp"?>
 <?bind var="title"/?>
 <?if cond="$title"?><h3 class="card-title">$title</h3><?/if?>
 <?/component?>"##,
     );
-    env.write("_imports.hrml", r#"<?load file="components/card.hrml"?>"#);
+    env.write("_imports.xrml", r#"<?load file="components/card.xrml"?>"#);
     env.write(
-        "pages/test.hrml",
-        r#"<?load file="layouts/base.hrml"?>
-<?load file="_imports.hrml"?>
+        "pages/test.xrml",
+        r#"<?load file="layouts/base.xrml"?>
+<?load file="_imports.xrml"?>
 <?block slot="content"?>
 <?use id="card-cmp"?>
     <?title?>Dynamic Formal Systems<?/title?>
 </?use?>
 </?block?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(
         out.contains("class=\"card-title\">Dynamic Formal Systems</h3>"),
         "named-tag prop lost through layout slot: {}",
@@ -495,27 +495,27 @@ fn named_tag_props_through_layout_slot() {
 fn named_tag_props_through_auto_layout() {
     let env = TestEnv::new("unit_named_props_auto_layout");
     env.write(
-        "layouts/base.hrml",
+        "layouts/base.xrml",
         r#"<main><?slot id="content"?></?slot?></main>"#,
     );
     env.write(
-        "components/card.hrml",
+        "components/card.xrml",
         r##"<?component id="card-cmp"?>
 <?bind var="title"/?>
 <?if cond="$title"?><h3 class="card-title">$title</h3><?/if?>
 <?/component?>"##,
     );
-    env.write("_imports.hrml", r#"<?load file="components/card.hrml"?>"#);
+    env.write("_imports.xrml", r#"<?load file="components/card.xrml"?>"#);
     // No <?load?> - auto-layout wraps it.
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?block slot="content"?><?use id="card-cmp"?><?title?>Dynamic Formal Systems<?/title?></?use?></?block?>"#,
     );
     let out = env
         .engine()
-        .with_default_layout(Some("layouts/base.hrml".to_string()))
-        .with_auto_imports(vec!["_imports.hrml".to_string()])
-        .render("pages/test.hrml", &serde_json::json!({}))
+        .with_default_layout(Some("layouts/base.xrml".to_string()))
+        .with_auto_imports(vec!["_imports.xrml".to_string()])
+        .render("pages/test.xrml", &serde_json::json!({}))
         .unwrap();
     assert!(
         out.contains("class=\"card-title\">Dynamic Formal Systems</h3>"),
@@ -531,7 +531,7 @@ fn real_usi_index_renders_imported_cards() {
     // Copy the whole template tree so the test tracks the live component set
     // rather than a brittle hand-maintained subset.
     for entry in walkdir(std::path::Path::new("projects/usi/templates")) {
-        if entry.ends_with(".hrml") {
+        if entry.ends_with(".xrml") {
             let rel = entry
                 .strip_prefix("projects/usi/templates/")
                 .unwrap_or(&entry);
@@ -541,9 +541,9 @@ fn real_usi_index_renders_imported_cards() {
 
     let out = env
         .engine()
-        .with_default_layout(Some("layouts/base.hrml".to_string()))
+        .with_default_layout(Some("layouts/base.xrml".to_string()))
         .render(
-            "pages/index.hrml",
+            "pages/index.xrml",
             &serde_json::json!({
                 "globals": {
                     "primary": "#1f2937",
@@ -586,14 +586,14 @@ fn real_usi_index_renders_imported_cards_via_project_api() {
     use xrml::project::Project;
 
     let config = Config {
-        default_layout: Some("layouts/base.hrml".to_string()),
+        default_layout: Some("layouts/base.xrml".to_string()),
         ..Config::default()
     };
     let mut project = Project::new(config);
     let templates_root = Path::new("projects/usi/templates");
 
     for entry in walkdir(templates_root) {
-        if entry.ends_with(".hrml") {
+        if entry.ends_with(".xrml") {
             let rel = entry
                 .strip_prefix("projects/usi/templates/")
                 .unwrap_or(&entry);
@@ -606,7 +606,7 @@ fn real_usi_index_renders_imported_cards_via_project_api() {
 
     let out = project
         .render(
-            "pages/index.hrml",
+            "pages/index.xrml",
             &serde_json::json!({
                 "globals": {
                     "primary": "#1f2937",
@@ -646,7 +646,7 @@ fn real_usi_index_renders_imported_cards_via_project_api() {
 fn direct_usi_templates_path_renders_cards() {
     let engine = xrml::template::Engine::new("projects/usi/templates")
         .with_site_name("Unsuspicious Industries".to_string())
-        .with_default_layout(Some("layouts/base.hrml".to_string()))
+        .with_default_layout(Some("layouts/base.xrml".to_string()))
         .with_globals(serde_json::json!({
             "primary": "#1f2937",
             "secondary": "#1f2937",
@@ -664,7 +664,7 @@ fn direct_usi_templates_path_renders_cards() {
         }));
 
     let out = engine
-        .render("pages/index.hrml", &serde_json::json!({}))
+        .render("pages/index.xrml", &serde_json::json!({}))
         .unwrap();
     assert!(out.contains("class=\"site-nav\""), "missing nav: {}", out);
     assert!(
@@ -679,7 +679,7 @@ fn direct_usi_templates_path_renders_cards() {
 fn prose_page_receives_meta_and_body_from_bound_markdown() {
     let env = TestEnv::new("unit_prose_page_bound_markdown");
     env.write(
-        "components/prose-page.hrml",
+        "components/prose-page.xrml",
         r#"<?component id="prose-page"?>
 <?bind var="label"/?><?bind var="title"/?><?bind var="description"/?><?bind var="meta"/?>
 <section class="hero hero-compact">
@@ -698,8 +698,8 @@ fn prose_page_receives_meta_and_body_from_bound_markdown() {
         "---\ntitle: Bound Post\nexcerpt: Bound Excerpt\nauthor: Tester\npublishDate: 2025-01-01\nstatus: published\n---\n\n# Hello\n\nBody copy.",
     );
     env.write(
-        "pages/test.hrml",
-        r#"<?load file="components/prose-page.hrml"?>
+        "pages/test.xrml",
+        r#"<?load file="components/prose-page.xrml"?>
 <?bind var="post_body"?><?markdownfm file="posts/test.mdx" as="post"?><?/bind?>
 <?use id="prose-page"?>
     <?bind var="label"?>Research Note<?/bind?>
@@ -709,7 +709,7 @@ fn prose_page_receives_meta_and_body_from_bound_markdown() {
     <?block slot="content"?><?get id="post_body"?><?/block?>
 </?use?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(
         out.contains("<h1 class=\"hero-title\">Bound Post</h1>"),
         "missing prose title: {}",
@@ -752,14 +752,14 @@ fn blog_and_jobs_pages_render() {
             "brand_accent_1":"#54005b","brand_accent_2":"#06b6d4",
             "font_mono":"mono","font_serif":"serif","font_typewriter":"tw"
         }),
-        default_layout: Some("layouts/base.hrml".to_string()),
+        default_layout: Some("layouts/base.xrml".to_string()),
         ..Config::default()
     };
 
     let mut project = Project::new(config).with_base_path(project_root);
 
     for entry in walkdir(templates_root) {
-        if entry.ends_with(".hrml") {
+        if entry.ends_with(".xrml") {
             let rel = entry
                 .strip_prefix("projects/usi/templates/")
                 .unwrap_or(&entry);
@@ -771,7 +771,7 @@ fn blog_and_jobs_pages_render() {
 
     // The listing pages render with no params.
     let blog_out = project
-        .render("pages/blog.hrml", &serde_json::json!({}))
+        .render("pages/blog.xrml", &serde_json::json!({}))
         .unwrap();
     assert!(
         blog_out.contains("completing-regex")
@@ -782,7 +782,7 @@ fn blog_and_jobs_pages_render() {
     );
 
     let jobs_out = project
-        .render("pages/jobs.hrml", &serde_json::json!({}))
+        .render("pages/jobs.xrml", &serde_json::json!({}))
         .unwrap();
     assert!(
         jobs_out.contains("ethics")
@@ -795,8 +795,8 @@ fn blog_and_jobs_pages_render() {
     // Dynamic [slug] pages: the generic path system expands the route over its
     // collection, then each concrete page is rendered with its slug bound.
     for (page, base) in &[
-        ("pages/blog/[slug].hrml", "data/posts"),
-        ("pages/jobs/[slug].hrml", "data/jobs"),
+        ("pages/blog/[slug].xrml", "data/posts"),
+        ("pages/jobs/[slug].xrml", "data/jobs"),
     ] {
         let nodes = project
             .get_file(page)

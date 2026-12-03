@@ -1,7 +1,7 @@
 name = "layouts"
 type = "structure"
 xrml = '''
-<?load file="layouts/base.hrml"?>
+<?load file="layouts/base.xrml"?>
 <?block slot="content"?><p>Layout Content</p></?block?>
 '''
 expected = '''
@@ -9,7 +9,7 @@ Layout Content
 '''
 
 [[files]]
-path = "layouts/base.hrml"
+path = "layouts/base.xrml"
 content = '''
 <!DOCTYPE html>
 <html>

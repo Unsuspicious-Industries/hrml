@@ -4,10 +4,10 @@ use super::shared::TestEnv;
 fn btn_renders_button_with_data_attrs() {
     let env = TestEnv::new("unit_btn");
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r##"<?btn post="/api/x" target="#out" swap="innerHTML"?>Click</?btn?>"##,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(out.contains("<button") && out.contains("data-post=\"/api/x\""));
 }
 
@@ -15,11 +15,11 @@ fn btn_renders_button_with_data_attrs() {
 fn form_renders_form_tag() {
     let env = TestEnv::new("unit_form");
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r##"<?form post="/api/submit"?>
 <input name="e">
 </?form?>"##,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(out.contains("<form") && out.contains("data-post"));
 }

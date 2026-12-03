@@ -9,7 +9,7 @@ fn setup(test_name: &str) -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = format!("/tmp/hrml_taglib_tests_{}_{}", test_name, now);
+    let dir = format!("/tmp/xrml_taglib_tests_{}_{}", test_name, now);
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(format!("{}/pages", dir)).unwrap();
     dir
@@ -19,7 +19,7 @@ fn setup(test_name: &str) -> String {
 fn test_meta_tag_library_tags_render() {
     let dir = setup("meta");
     fs::write(
-        format!("{}/pages/index.hrml", dir),
+        format!("{}/pages/index.xrml", dir),
         r#"<?set id="page_title" value="USI"?>
 <?set id="page_desc" value="Deep Research"?>
 <?title value="$page_title"?>
@@ -31,7 +31,7 @@ fn test_meta_tag_library_tags_render() {
     .unwrap();
 
     let engine = Engine::new(&dir);
-    let html = engine.render("pages/index.hrml", &json!({})).unwrap();
+    let html = engine.render("pages/index.xrml", &json!({})).unwrap();
     assert!(html.contains("<title>USI</title>"), "{}", html);
     assert!(html.contains("name=\"description\""), "{}", html);
     assert!(html.contains("content=\"Deep Research\""), "{}", html);
@@ -51,7 +51,7 @@ fn test_extendable_tag_registry_custom_tags() {
 
     let dir = setup("registry");
     fs::write(
-        format!("{}/pages/index.hrml", dir),
+        format!("{}/pages/index.xrml", dir),
         r#"<?stamp value="hello"?>
 <?wrap class="fancy"?><p>inside</p></?wrap?>
 <?stamp value="<script>"?>"#,
@@ -87,7 +87,7 @@ fn test_extendable_tag_registry_custom_tags() {
         ),
     );
 
-    let html = engine.render("pages/index.hrml", &json!({})).unwrap();
+    let html = engine.render("pages/index.xrml", &json!({})).unwrap();
     // Text output is escaped, not injected raw: `<script>` must not survive.
     assert!(
         html.contains("stamped:hello"),

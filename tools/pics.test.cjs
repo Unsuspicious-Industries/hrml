@@ -7,7 +7,7 @@ assert.equal(slug('/'), 'index');
 assert.equal(slug('/about/team/'), 'about_team');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xrml-pics-'));
 try {
-  for (const file of ['index.hrml', 'about.hrml', 'docs/index.hrml', '[id].hrml']) {
+  for (const file of ['index.xrml', 'about.xrml', 'docs/index.xrml', '[id].xrml']) {
     const target = path.join(root, 'templates/pages', file);
     fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, '');
   }

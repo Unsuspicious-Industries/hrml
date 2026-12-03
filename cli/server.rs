@@ -12,7 +12,7 @@ use axum::{
     Router,
 };
 use xrml::{
-    backend::Runtime, config::Config, project::Project, router::Router as HrmlRouter,
+    backend::Runtime, config::Config, project::Project, router::Router as XrmlRouter,
     template::TemplateErrorPhase,
 };
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
@@ -22,7 +22,7 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 use tokio::sync::mpsc;
 
-const HRML_JS: &str = include_str!("../src/runtime/client.js");
+const XRML_JS: &str = include_str!("../src/runtime/client.js");
 
 #[derive(Clone)]
 struct AppState {
@@ -73,7 +73,7 @@ async fn serve_app(
     plugin_dirs: &[PathBuf],
 ) -> Result<(), String> {
     if debug {
-        std::env::set_var("HRML_DEBUG", "1");
+        std::env::set_var("XRML_DEBUG", "1");
     }
     validate_project(project_path, palette)?;
 
@@ -131,11 +131,11 @@ async fn serve_app(
         .with_state(state);
 
     if dev {
-        app = app.route("/hrml.js", get(hrml_js_handler));
+        app = app.route("/xrml.js", get(xrml_js_handler));
     }
 
     println!(
-        "Starting HRML {} server on {}:{}",
+        "Starting XRML {} server on {}:{}",
         if dev { "development" } else { "production" },
         host,
         port
@@ -288,7 +288,7 @@ fn build_backend_runtime(project_path: &Path, config: &Config) -> Runtime {
 /// Do not expose a project until its entry page and all loaded templates render.
 /// A git checkout can briefly contain only part of a new tree during reset.
 fn validate_index_render(project: &Project) -> Result<(), String> {
-    for template_path in ["pages/index.hrml", "pages/index.html"] {
+    for template_path in ["pages/index.xrml", "pages/index.html"] {
         if project.get_file(template_path).is_some() {
             project
                 .render(template_path, &serde_json::json!({}))
@@ -303,7 +303,7 @@ fn validate_index_render(project: &Project) -> Result<(), String> {
 
 async fn index_handler(State(state): State<AppState>) -> Response {
     let project = state.project.read().unwrap();
-    for template_path in ["pages/index.hrml", "pages/index.html"] {
+    for template_path in ["pages/index.xrml", "pages/index.html"] {
         if project.get_file(template_path).is_some() {
             match project.render(template_path, &serde_json::json!({})) {
                 Ok(html) => return Html(html).into_response(),
@@ -345,7 +345,7 @@ async fn page_handler(State(state): State<AppState>, AxumPath(path): AxumPath<St
             .unwrap_or_else(|| (StatusCode::NOT_FOUND, "Page not found").into_response());
     }
 
-    // Clean URLs are canonical for hrml-served sites: `/blog/a-post`, not
+    // Clean URLs are canonical for xrml-served sites: `/blog/a-post`, not
     // `/blog/a-post.html`. A `.html` suffix on a page that exists clean is a
     // legacy link or a hand-typed URL; send it to the canonical form.
     if let Some(clean) = normalized.strip_suffix(".html") {
@@ -355,9 +355,9 @@ async fn page_handler(State(state): State<AppState>, AxumPath(path): AxumPath<St
     }
 
     let template_candidates = [
-        format!("pages/{}.hrml", normalized),
+        format!("pages/{}.xrml", normalized),
         format!("pages/{}.html", normalized),
-        format!("pages/{}/index.hrml", normalized),
+        format!("pages/{}/index.xrml", normalized),
         format!("pages/{}/index.html", normalized),
     ];
 
@@ -386,7 +386,7 @@ async fn page_handler(State(state): State<AppState>, AxumPath(path): AxumPath<St
     }
 
     let pages_dir = state.templates_path.join("pages");
-    let router = HrmlRouter::from_pages_dir(&pages_dir);
+    let router = XrmlRouter::from_pages_dir(&pages_dir);
     let url = format!("/{}", normalized);
 
     if let Some((route, params)) = router.resolve(&url) {
@@ -413,7 +413,7 @@ async fn page_handler(State(state): State<AppState>, AxumPath(path): AxumPath<St
 
     {
         let project = state.project.read().unwrap();
-        for err_page in &["pages/404.hrml"] {
+        for err_page in &["pages/404.xrml"] {
             if let Ok(html) = project.render(err_page, &serde_json::json!({})) {
                 return (StatusCode::NOT_FOUND, Html(html)).into_response();
             }
@@ -452,9 +452,9 @@ fn try_serve_static(state: &AppState, rel_path: &str) -> Option<Response> {
 /// `[param]` route.
 fn page_exists(state: &AppState, normalized: &str) -> bool {
     let candidates = [
-        format!("pages/{}.hrml", normalized),
+        format!("pages/{}.xrml", normalized),
         format!("pages/{}.html", normalized),
-        format!("pages/{}/index.hrml", normalized),
+        format!("pages/{}/index.xrml", normalized),
         format!("pages/{}/index.html", normalized),
     ];
 
@@ -464,7 +464,7 @@ fn page_exists(state: &AppState, normalized: &str) -> bool {
     }
 
     let pages_dir = state.templates_path.join("pages");
-    let router = HrmlRouter::from_pages_dir(&pages_dir);
+    let router = XrmlRouter::from_pages_dir(&pages_dir);
     router.resolve(&format!("/{}", normalized)).is_some()
 }
 
@@ -583,11 +583,11 @@ async fn endpoint_handler(
     }
 }
 
-async fn hrml_js_handler() -> Response {
+async fn xrml_js_handler() -> Response {
     (
         StatusCode::OK,
         [("content-type", "application/javascript")],
-        HRML_JS,
+        XRML_JS,
     )
         .into_response()
 }
@@ -599,9 +599,9 @@ mod tests {
 
     fn project_with(index: &str, layout: Option<&str>) -> Project {
         let mut project = Project::new(Config::default());
-        project.add_file("pages/index.hrml".to_string(), index.to_string());
+        project.add_file("pages/index.xrml".to_string(), index.to_string());
         if let Some(layout) = layout {
-            project.add_file("layouts/base.hrml".to_string(), layout.to_string());
+            project.add_file("layouts/base.xrml".to_string(), layout.to_string());
         }
         project.parse_all().unwrap();
         project
@@ -609,17 +609,17 @@ mod tests {
 
     #[test]
     fn rejects_an_index_with_a_missing_loaded_template() {
-        let project = project_with(r#"<?load file="layouts/base.hrml"?>"#, None);
+        let project = project_with(r#"<?load file="layouts/base.xrml"?>"#, None);
 
         let error = validate_index_render(&project).unwrap_err();
 
-        assert!(error.contains("Loaded file not found: layouts/base.hrml"));
+        assert!(error.contains("Loaded file not found: layouts/base.xrml"));
     }
 
     #[test]
     fn accepts_a_fully_renderable_index() {
         let project = project_with(
-            r#"<?load file="layouts/base.hrml"?>"#,
+            r#"<?load file="layouts/base.xrml"?>"#,
             Some("<main>ok</main>"),
         );
 

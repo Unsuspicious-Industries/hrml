@@ -2,7 +2,7 @@
 name = "xrml"
 version = "0.1.0"
 edition = "2021"
-description = "eXtensible Rust Markup Language — HRML templates"
+description = "eXtensible Rust Markup Language — XRML templates"
 license = "MIT"
 readme = "README.md"
 documentation = "https://docs.rs/xrml"

@@ -31,7 +31,7 @@
 //!   template evaluation.
 //!
 //! - **Swierstra, Wouter** (2008). "Data types à la carte". *JFP* 18(4).
-//!   Each HRML directive is a signature functor; `<?map?>`, `<?filter?>`,
+//!   Each XRML directive is a signature functor; `<?map?>`, `<?filter?>`,
 //!   `<?sort?>` are *algebraic effects* composed via coproducts of functors
 //!   into a pipeline: `F ∘ G ∘ H`.
 //!

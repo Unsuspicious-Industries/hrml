@@ -7,7 +7,7 @@ site_description = "Used & uncommon books — every member of Unsuspicious gets 
 favicon = "/static/images/favicon.ico"
 
 [templates]
-layout = "layouts/base.hrml"
+layout = "layouts/base.xrml"
 
 [globals]
 primary = "#5c3a2e"

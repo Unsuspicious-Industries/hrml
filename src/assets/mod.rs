@@ -1,9 +1,9 @@
-pub const BASE_LAYOUT: &str = include_str!("layout/base.hrml");
-pub const NAV: &str = include_str!("components/nav.hrml");
-pub const INDEX_PAGE: &str = include_str!("pages/index.hrml");
-pub const ABOUT_PAGE: &str = include_str!("pages/about.hrml");
+pub const BASE_LAYOUT: &str = include_str!("layout/base.xrml");
+pub const NAV: &str = include_str!("components/nav.xrml");
+pub const INDEX_PAGE: &str = include_str!("pages/index.xrml");
+pub const ABOUT_PAGE: &str = include_str!("pages/about.xrml");
 pub const STYLE_CSS: &str = include_str!("css/style.css");
-pub const HELLO_ENDPOINT: &str = include_str!("endpoints/api/hello.hrml");
+pub const HELLO_ENDPOINT: &str = include_str!("endpoints/api/hello.xrml");
 
 pub const VERSION: &str = "0.1.0";
 
@@ -17,7 +17,7 @@ pub fn default_config(name: &str) -> String {
         endpoints_path: "endpoints".to_string(),
         static_path: "static".to_string(),
         site_name: name.to_string(),
-        site_description: Some("A web application built with HRML".to_string()),
+        site_description: Some("A web application built with XRML".to_string()),
         favicon: Some("/static/favicon.ico".to_string()),
         site_url: None,
         globals: serde_json::Value::Object(serde_json::Map::new()),
@@ -54,15 +54,15 @@ palette tokens. Files containing tokens are not automatically assigned a
 palette.
 
 Add pages under `templates/pages` and navigation links in
-`templates/components/nav.hrml`. Use `xrml help` for command options and the
-[HRML reference](https://github.com/Unsuspicious-Industries/hrml/blob/master/spec.md)
+`templates/components/nav.xrml`. Use `xrml help` for command options and the
+[XRML reference](https://github.com/Unsuspicious-Industries/xrml/blob/master/spec.md)
 for template, routing and endpoint contracts.
 "#,
         name
     )
 }
 
-pub const GITIGNORE: &str = r#"# HRML
+pub const GITIGNORE: &str = r#"# XRML
 dist/
 
 # Environment

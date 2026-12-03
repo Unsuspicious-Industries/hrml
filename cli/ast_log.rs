@@ -54,7 +54,7 @@ fn load_dir_into_project(project: &mut Project, base: &Path, dir: &Path) -> Resu
         let path = entry.path();
         if path.is_dir() {
             load_dir_into_project(project, base, &path)?;
-        } else if path.extension().map(|e| e == "hrml").unwrap_or(false) {
+        } else if path.extension().map(|e| e == "xrml").unwrap_or(false) {
             let rel_path = path
                 .strip_prefix(base)
                 .map_err(|e| e.to_string())?

@@ -5,9 +5,9 @@ fn parser_does_not_hang_on_long_searches() {
     let env = TestEnv::new("parser_long_search");
     let long_body: String = std::iter::repeat('a').take(800).collect();
     let content = format!("<?bind var=\"name\"?>x<?/bind?>{}", long_body);
-    env.write("pages/test.hrml", &content);
+    env.write("pages/test.xrml", &content);
 
-    let out = env.render("pages/test.hrml");
+    let out = env.render("pages/test.xrml");
     assert!(out.is_ok(), "parser hung or errored: {:?}", out);
 }
 
@@ -15,13 +15,13 @@ fn parser_does_not_hang_on_long_searches() {
 fn nested_components_bind_and_slots() {
     let env = TestEnv::new("nested_components");
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?component id="shell"?><section><?slot id="body"?></?slot?></section></?component?>
 <?component id="card"?><article><?slot id="body"?></?slot?></article></?component?>
 <?bind var="title"?>Nested<?/bind?>
 <?use id="shell"?><?block slot="body"?><?use id="card"?><?block slot="body"?><h2><?get id="title"?></h2></?block?></?use?></?block?></?use?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(out.contains("<section><article><h2>Nested</h2></article></section>"));
 }
 
@@ -30,12 +30,12 @@ fn component_slots_and_blocks_injection() {
     let env = TestEnv::new("component_slots");
     // Define a component that expects a slot 'body'
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?component id="card"?><div class="card"><?slot id="body"?></?slot?></div></?component?>
 <?use id="card"?><?block slot="body"?><p>Inside</p></?block?></?use?>"#,
     );
 
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(out.contains("class=\"card\""));
     assert!(out.contains("Inside"), "slot content not injected: {}", out);
 }
@@ -43,10 +43,10 @@ fn component_slots_and_blocks_injection() {
 #[test]
 fn circular_loads_report_error() {
     let env = TestEnv::new("circular_loads");
-    env.write("pages/a.hrml", r#"<?load file="pages/b.hrml"?>"#);
-    env.write("pages/b.hrml", r#"<?load file="pages/a.hrml"?>"#);
+    env.write("pages/a.xrml", r#"<?load file="pages/b.xrml"?>"#);
+    env.write("pages/b.xrml", r#"<?load file="pages/a.xrml"?>"#);
 
-    let res = env.render("pages/a.hrml");
+    let res = env.render("pages/a.xrml");
     assert!(
         res.is_err(),
         "expected circular dependency error but render succeeded"
@@ -62,12 +62,12 @@ fn circular_loads_report_error() {
 #[test]
 fn render_fragment_vs_full_document() {
     let env = TestEnv::new("fragment_vs_full");
-    env.write("pages/test.hrml", "FragmentOnly");
+    env.write("pages/test.xrml", "FragmentOnly");
 
-    let frag = env.render_fragment("pages/test.hrml").unwrap();
+    let frag = env.render_fragment("pages/test.xrml").unwrap();
     assert_eq!(frag, "FragmentOnly");
 
-    let full = env.render("pages/test.hrml").unwrap();
+    let full = env.render("pages/test.xrml").unwrap();
     assert!(
         full.contains("<!DOCTYPE html") || full.contains("<html"),
         "full document wrapper missing: {}",
@@ -81,11 +81,11 @@ fn markdown_frontmatter_sets_context_value() {
     env.write("doc.md", "---\ntitle = \"Edge Title\"\n---\nHello from md");
 
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?markdownfm file="doc.md" as="meta"?><?get id="meta"?>"#,
     );
 
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(
         out.contains("Edge Title"),
         "frontmatter title not found in output: {}",

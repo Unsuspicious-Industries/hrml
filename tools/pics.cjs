@@ -8,10 +8,10 @@ function routesFor(root) {
   const pages = path.join(root, 'templates/pages');
   const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const file = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(file) : entry.name.endsWith('.hrml') ? [file] : [];
+    return entry.isDirectory() ? walk(file) : entry.name.endsWith('.xrml') ? [file] : [];
   });
   return walk(pages).map(file => {
-    const parts = path.relative(pages, file).replace(/\.hrml$/, '').split(path.sep);
+    const parts = path.relative(pages, file).replace(/\.xrml$/, '').split(path.sep);
     if (parts.some(part => part.startsWith('['))) return null;
     if (parts[parts.length - 1] === 'index') parts.pop();
     return '/' + parts.filter(Boolean).join('/');
@@ -63,9 +63,9 @@ async function main() {
       records.push({ route, width, status: response.status(), ...metrics, file });
       await page.close();
     }
-    const manifest = { hrml: process.env.XRML_VERSION || 'unknown', chromium: browser.version(), host: `${process.platform}/${process.arch}`, records };
+    const manifest = { xrml: process.env.XRML_VERSION || 'unknown', chromium: browser.version(), host: `${process.platform}/${process.arch}`, records };
     fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-    fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html><meta charset="utf-8"><title>HRML pictures</title><style>body{font:14px sans-serif;margin:2rem}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}figure{margin:0;border:1px solid #aaa;padding:.5rem}img{width:100%;height:auto}figcaption{padding:.5rem}.bad{color:#b00}</style><div class="grid">${records.map(r => `<figure class="${r.status !== 200 || r.overflow > 0 ? 'bad' : ''}"><a href="${r.file}"><img loading="lazy" src="${r.file}"></a><figcaption>${r.route} · ${r.width}px · ${r.height}px high · overflow ${r.overflow}px · HTTP ${r.status}</figcaption></figure>`).join('')}</div>\n`);
+    fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html><meta charset="utf-8"><title>XRML pictures</title><style>body{font:14px sans-serif;margin:2rem}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}figure{margin:0;border:1px solid #aaa;padding:.5rem}img{width:100%;height:auto}figcaption{padding:.5rem}.bad{color:#b00}</style><div class="grid">${records.map(r => `<figure class="${r.status !== 200 || r.overflow > 0 ? 'bad' : ''}"><a href="${r.file}"><img loading="lazy" src="${r.file}"></a><figcaption>${r.route} · ${r.width}px · ${r.height}px high · overflow ${r.overflow}px · HTTP ${r.status}</figcaption></figure>`).join('')}</div>\n`);
     console.log(JSON.stringify({ out, captures: records.length, chromium: manifest.chromium }));
     if (o.strict && records.some(r => r.status !== 200 || r.overflow > 0)) process.exitCode = 1;
   } finally { if (browser) await browser.close(); server.close(); }

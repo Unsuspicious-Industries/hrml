@@ -11,7 +11,7 @@ fn tmp_dir(name: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("hrml_test_{}_{}", name, now));
+    let dir = std::env::temp_dir().join(format!("xrml_test_{}_{}", name, now));
     fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -54,7 +54,7 @@ fn ssg_default_404_generated_when_missing() {
     let src = tmp_dir("ssg_404_src");
     let pages = src.join("pages");
     fs::create_dir_all(&pages).unwrap();
-    fs::write(pages.join("index.hrml"), "<p>Home</p>").unwrap();
+    fs::write(pages.join("index.xrml"), "<p>Home</p>").unwrap();
 
     let out = tmp_dir("ssg_404_out");
     let ssg = SSG::new(pages.to_str().unwrap(), out.to_str().unwrap()).with_data(json!({}));
@@ -76,10 +76,10 @@ fn engine_renders_wasm_and_btn_and_form() {
 <?form post="/api/post"?>
 <input name="a">
 </?form?>"#;
-    fs::write(dir.join("pages/test.hrml"), tpl).unwrap();
+    fs::write(dir.join("pages/test.xrml"), tpl).unwrap();
 
     let e = Engine::new(dir.to_str().unwrap());
-    let out = e.render("pages/test.hrml", &json!({})).unwrap();
+    let out = e.render("pages/test.xrml", &json!({})).unwrap();
     assert!(
         out.contains("data-wasm-module=\"/app.wasm\"")
             || out.contains("data-wasm-module=&#34;/app.wasm&#34;")

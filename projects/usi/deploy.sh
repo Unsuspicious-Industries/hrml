@@ -3,10 +3,10 @@ set -euo pipefail
 
 REMOTE="root@unsuspicious.org"
 REPO_DIR="/var/www/unsuspicious.org"
-HRML_REPO="https://github.com/Unsuspicious-Industries/hrml.git"
+XRML_REPO="https://github.com/Unsuspicious-Industries/xrml.git"
 
 echo "==> Updating xrml binary..."
-ssh "$REMOTE" "mkdir -p ~/.cargo && echo -e '[net]\ngit-fetch-with-cli = true' > ~/.cargo/config.toml && cargo install --git $HRML_REPO xrml"
+ssh "$REMOTE" "mkdir -p ~/.cargo && echo -e '[net]\ngit-fetch-with-cli = true' > ~/.cargo/config.toml && cargo install --git $XRML_REPO xrml"
 
 echo "==> Pulling latest usi changes..."
 ssh "$REMOTE" "cd $REPO_DIR && git pull"

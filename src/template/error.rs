@@ -94,7 +94,7 @@ impl std::fmt::Display for TemplateError {
 
         write!(
             f,
-            "\n  \u{00d7} {label} [{phase}] in {path}:{loc}\n   {}\n{dir}  \u{2500}\u{2500} help: verify the template matches HRML directive syntax\n",
+            "\n  \u{00d7} {label} [{phase}] in {path}:{loc}\n   {}\n{dir}  \u{2500}\u{2500} help: verify the template matches XRML directive syntax\n",
             self.message,
             dir = directive_note,
             label = label,

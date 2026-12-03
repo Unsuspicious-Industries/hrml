@@ -1,17 +1,17 @@
-# HRML Syntax Highlighting for VS Code
+# XRML Syntax Highlighting for VS Code
 
-Provides syntax highlighting for HRML template files (.hrml).
+Provides syntax highlighting for XRML template files (.xrml).
 
 ## Features
 
-- Syntax highlighting for every HRML processing instruction - built-in
+- Syntax highlighting for every XRML processing instruction - built-in
   directives are coloured as keywords; any other `<?name?>` (a named-tag
   component prop, e.g. `<?title?>…<?/title?>`) is coloured as a tag
 - Both closing spellings: `</?name?>` and `<?/name?>`
 - `$variable` references (including dotted paths like `$post.title`),
   highlighted in text content and inside directive attribute values
 - Support for embedded CSS and JavaScript
-- Auto-closing pairs for HRML tags
+- Auto-closing pairs for XRML tags
 - Bracket matching and folding
 
 ## Installation
@@ -24,7 +24,7 @@ Or package and install:
 ```bash
 npm install -g vsce
 vsce package
-code --install-extension hrml-syntax-0.1.0.vsix
+code --install-extension xrml-syntax-0.1.0.vsix
 ```
 
 ## Supported Tags

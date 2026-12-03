@@ -21,6 +21,6 @@ fn test_latex_helpers_emit_wrappers() {
 
 #[test]
 fn test_text_helpers_slugify_and_excerpt() {
-    assert_eq!(slugify("Hello, HRML Framework!"), "hello-hrml-framework");
+    assert_eq!(slugify("Hello, XRML Framework!"), "hello-xrml-framework");
     assert_eq!(excerpt("one two three four", 9), "one two...");
 }

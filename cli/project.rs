@@ -98,7 +98,7 @@ fn load_dir_into_project(
             load_dir_into_project(project, base, &path, palette)?;
         } else if path
             .extension()
-            .map(|e| e == "hrml")
+            .map(|e| e == "xrml")
             .unwrap_or(false)
         {
             let rel_path = path
@@ -148,7 +148,7 @@ pub(crate) fn validate_project(path: &Path, palette: Option<&Palette>) -> Result
         ));
     }
 
-    let base_layout = templates_path.join("layouts/base.hrml");
+    let base_layout = templates_path.join("layouts/base.xrml");
     if !base_layout.exists() {
         eprintln!(
             "[WARNING] Base layout not found at {}",
@@ -156,7 +156,7 @@ pub(crate) fn validate_project(path: &Path, palette: Option<&Palette>) -> Result
         );
     }
 
-    let index_page = templates_path.join("pages/index.hrml");
+    let index_page = templates_path.join("pages/index.xrml");
     if !index_page.exists() {
         eprintln!("[WARNING] Index page not found at {}", index_page.display());
     }
@@ -175,7 +175,7 @@ pub(crate) fn validate_project(path: &Path, palette: Option<&Palette>) -> Result
     if let Err(e) = project.parse_all() {
         eprintln!("[WARNING] Templates failed to parse: {}", e);
     } else {
-        match project.render("pages/index.hrml", &serde_json::json!({})) {
+        match project.render("pages/index.xrml", &serde_json::json!({})) {
             Ok(_) => println!("[OK] Index template renders successfully"),
             Err(e) => eprintln!("[WARNING] Index template failed to render: {}", e),
         }
@@ -316,22 +316,22 @@ fn setup_project_files(project_path: &Path, config: &Config) -> io::Result<()> {
 
     let templates_dir = project_path.join(&config.templates_path);
 
-    let base_layout_path = templates_dir.join("layouts/base.hrml");
+    let base_layout_path = templates_dir.join("layouts/base.xrml");
     if !base_layout_path.exists() {
         fs::write(base_layout_path, assets::BASE_LAYOUT)?;
     }
 
-    let nav_path = templates_dir.join("components/nav.hrml");
+    let nav_path = templates_dir.join("components/nav.xrml");
     if !nav_path.exists() {
         fs::write(nav_path, assets::NAV)?;
     }
 
-    let index_path = templates_dir.join("pages/index.hrml");
+    let index_path = templates_dir.join("pages/index.xrml");
     if !index_path.exists() {
         fs::write(index_path, assets::INDEX_PAGE)?;
     }
 
-    let about_path = templates_dir.join("pages/about.hrml");
+    let about_path = templates_dir.join("pages/about.xrml");
     if !about_path.exists() {
         fs::write(about_path, assets::ABOUT_PAGE)?;
     }
@@ -343,7 +343,7 @@ fn setup_project_files(project_path: &Path, config: &Config) -> io::Result<()> {
 
     let hello_path = project_path
         .join(&config.endpoints_path)
-        .join("api/hello.hrml");
+        .join("api/hello.xrml");
     if !hello_path.exists() {
         fs::write(hello_path, assets::HELLO_ENDPOINT)?;
     }

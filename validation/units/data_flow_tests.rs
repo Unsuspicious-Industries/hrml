@@ -9,11 +9,11 @@ fn resolve_supports_inline_var_in_path() {
         "---\ntitle: Test Post\nauthor: Test Author\n---\n\nBody text here.",
     );
     env.write(
-        "pages/post.hrml",
+        "pages/post.xrml",
         r#"<?data from="posts/$slug.mdx" as="post"?><h1><?get id="post.title"?></h1><p><?get id="post.author"?></p>"#,
     );
     let out = env
-        .render_with_data("pages/post.hrml", &json!({"slug": "my-post"}))
+        .render_with_data("pages/post.xrml", &json!({"slug": "my-post"}))
         .unwrap();
     assert!(
         out.contains("<h1>Test Post</h1>"),
@@ -34,10 +34,10 @@ fn data_dir_loads_multiple_posts_with_slugs() {
         "---\ntitle: Post B\npublishDate: 2025-02-01\n---\n\nContent B.",
     );
     env.write(
-        "pages/blog.hrml",
+        "pages/blog.xrml",
         r#"<?data from="posts" as="posts"?><ul><?map over="posts" as="p"?><li><?get id="p.title"?></li></?map?></ul>"#,
     );
-    let out = env.render("pages/blog.hrml").unwrap();
+    let out = env.render("pages/blog.xrml").unwrap();
     assert!(out.contains("<li>Post A</li>"), "expected Post A: {}", out);
     assert!(out.contains("<li>Post B</li>"), "expected Post B: {}", out);
 }
@@ -50,11 +50,11 @@ fn dynamic_slug_page_renders_with_variable_data() {
         "---\ntitle: Dynamic Page\nexcerpt: Test excerpt\nauthor: Author Name\npublishDate: 2025-03-01\n---\n\n# Heading\n\nBody text.",
     );
     env.write(
-        "pages/blog/[slug].hrml",
+        "pages/blog/[slug].xrml",
         r#"<?data from="posts/$slug.mdx" as="post"?><div class="post"><h1><?get id="post.title"?></h1><p class="excerpt"><?get id="post.excerpt"?></p><p class="author"><?get id="post.author"?></p><time><?get id="post.publishDate"?></time><div class="body"><?get id="post.body"?></div></div>"#,
     );
     let out = env
-        .render_with_data("pages/blog/[slug].hrml", &json!({"slug": "my-post"}))
+        .render_with_data("pages/blog/[slug].xrml", &json!({"slug": "my-post"}))
         .unwrap();
     assert!(
         out.contains("<h1>Dynamic Page</h1>"),
@@ -80,10 +80,10 @@ fn resolve_falls_back_to_literal_when_no_dollar() {
         "---\ntitle: Static Path\n---\n\nContent.",
     );
     env.write(
-        "pages/post.hrml",
+        "pages/post.xrml",
         r#"<?data from="posts/my-post.mdx" as="post"?><h1><?get id="post.title"?></h1>"#,
     );
-    let out = env.render("pages/post.hrml").unwrap();
+    let out = env.render("pages/post.xrml").unwrap();
     assert!(
         out.contains("<h1>Static Path</h1>"),
         "expected title in: {}",
@@ -96,11 +96,11 @@ fn resolve_entire_value_as_var() {
     let env = TestEnv::new("unit_resolve_entire_var");
     env.write("posts/my-post.mdx", "---\ntitle: Test Post\n---\n\nBody.");
     env.write(
-        "pages/post.hrml",
+        "pages/post.xrml",
         r#"<?data from="$slug" as="post"?><h1><?get id="post.title"?></h1>"#,
     );
     let out = env
-        .render_with_data("pages/post.hrml", &json!({"slug": "posts/my-post.mdx"}))
+        .render_with_data("pages/post.xrml", &json!({"slug": "posts/my-post.mdx"}))
         .unwrap();
     assert!(
         out.contains("<h1>Test Post</h1>"),
@@ -117,14 +117,14 @@ fn markdownfm_with_inline_var_in_path() {
         "---\ntitle: Bound Post\nexcerpt: Bound Excerpt\nauthor: Tester\npublishDate: 2025-01-01\nstatus: published\n---\n\n# Hello\n\nBody copy.",
     );
     env.write(
-        "pages/post.hrml",
+        "pages/post.xrml",
         r#"<?bind var="post_body"?><?markdownfm file="posts/$slug.mdx" as="post"?><?/bind?>
 <h1><?get id="post.title"?></h1>
 <p><?get id="post.excerpt"?></p>
 <?get id="post_body"?>"#,
     );
     let out = env
-        .render_with_data("pages/post.hrml", &json!({"slug": "my-post"}))
+        .render_with_data("pages/post.xrml", &json!({"slug": "my-post"}))
         .unwrap();
     assert!(
         out.contains("<h1>Bound Post</h1>"),
@@ -146,9 +146,9 @@ fn markdownfm_with_inline_var_in_path() {
 #[test]
 fn get_from_json_context() {
     let env = TestEnv::new("unit_data_json");
-    env.write("pages/test.hrml", "<h1><?get id=\"user.name\"?></h1>");
+    env.write("pages/test.xrml", "<h1><?get id=\"user.name\"?></h1>");
     let out = env
-        .render_with_data("pages/test.hrml", &json!({ "user": { "name": "Zoe" } }))
+        .render_with_data("pages/test.xrml", &json!({ "user": { "name": "Zoe" } }))
         .unwrap();
     assert!(out.contains("<h1>Zoe</h1>"));
 }
@@ -157,12 +157,12 @@ fn get_from_json_context() {
 fn set_and_get_override_precedence() {
     let env = TestEnv::new("unit_data_setget");
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?set id="title"?>Local</?set?>
 <h1><?get id="title"?></h1>"#,
     );
     let out = env
-        .render_with_data("pages/test.hrml", &json!({ "title": "Remote" }))
+        .render_with_data("pages/test.xrml", &json!({ "title": "Remote" }))
         .unwrap();
     assert!(out.contains("<h1>Local</h1>"));
 }
@@ -171,10 +171,10 @@ fn set_and_get_override_precedence() {
 fn bind_from_children_sets_var() {
     let env = TestEnv::new("unit_data_bind_children");
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?bind var="title"?>Local</?bind?><h1><?get id="title"?></h1>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(
         out.contains("<h1>Local</h1>"),
         "bind from children failed: {}",
@@ -190,13 +190,13 @@ fn markdownfm_inside_bind_sets_meta_and_body() {
         "---\ntitle: Bound Post\nexcerpt: Bound Excerpt\nauthor: Tester\npublishDate: 2025-01-01\nstatus: published\n---\n\n# Hello\n\nBody copy.",
     );
     env.write(
-        "pages/test.hrml",
+        "pages/test.xrml",
         r#"<?bind var="post_body"?><?markdownfm file="posts/test.mdx" as="post"?><?/bind?>
 <h1><?get id="post.title"?></h1>
 <p><?get id="post.excerpt"?></p>
 <?get id="post_body"?>"#,
     );
-    let out = env.render("pages/test.hrml").unwrap();
+    let out = env.render("pages/test.xrml").unwrap();
     assert!(
         out.contains("<h1>Bound Post</h1>"),
         "missing title: {}",
@@ -227,11 +227,11 @@ fn data_loaded_mdx_renders_math_delimiters() {
         "---\ntitle: Math Post\n---\n\nHere is inline math $x^2 + y^2 = z^2$ and display math $$\\int_0^\\infty e^{-x} dx$$\n\nMore text.",
     );
     env.write(
-        "pages/post.hrml",
+        "pages/post.xrml",
         r#"<?data from="posts/$slug.mdx" as="post"?><h1><?get id="post.title"?></h1><?get id="post.body"?>"#,
     );
     let out = env
-        .render_with_data("pages/post.hrml", &json!({"slug": "math-post"}))
+        .render_with_data("pages/post.xrml", &json!({"slug": "math-post"}))
         .unwrap();
     assert!(
         out.contains("class=\"math-inline\""),

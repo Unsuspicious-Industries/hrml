@@ -133,18 +133,18 @@ ONode::cat(Vec<ONode>) -> ONode  // flattened Cat
 ### Convenience Shorthands
 
 ```rust
-use hrml::features::{div, span, p, h1, h2, h3, h4, h5, h6};
-use hrml::features::{section, article, nav, header, footer, main};
-use hrml::features::{a, button, form, ul, ol, li};
-use hrml::features::{table, tr, th, td};
-use hrml::features::{title, style, script};
-use hrml::features::{meta, link, img, br, hr, input};
+use xrml::features::{div, span, p, h1, h2, h3, h4, h5, h6};
+use xrml::features::{section, article, nav, header, footer, main};
+use xrml::features::{a, button, form, ul, ol, li};
+use xrml::features::{table, tr, th, td};
+use xrml::features::{title, style, script};
+use xrml::features::{meta, link, img, br, hr, input};
 ```
 
 ### Document Builder
 
 ```rust
-use hrml::oxml::doc;
+use xrml::oxml::doc;
 
 let html = doc(
     ONode::content(tags::TITLE).text("My Page").build(),
@@ -156,7 +156,7 @@ let html = doc(
 ### Typed Element Tags
 
 ```rust
-use hrml::oxml::tags;
+use xrml::oxml::tags;
 
 tags::DIV      // ElemTag::content("div")
 tags::META     // ElemTag::void("meta")
@@ -164,9 +164,9 @@ tags::LINK     // ElemTag::void("link")
 // ... complete HTML tag registry
 ```
 
-## Integration with HRML Templates
+## Integration with XRML Templates
 
-OXML is used internally by the HRML template engine for:
+OXML is used internally by the XRML template engine for:
 - Building HTML documents (`wrap_html`)
 - Rendering meta tags (`<?meta?>`, `<?og?>`, `<?twitter?>`)
 - Rendering link tags (`<?linktag?>`, `<?canonical?>`, `<?stylesheet?>`)

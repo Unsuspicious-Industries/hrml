@@ -14,7 +14,7 @@ impl PropEnv {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("hrml_prop_{}_{}", name, now));
+        let dir = std::env::temp_dir().join(format!("xrml_prop_{}_{}", name, now));
         fs::create_dir_all(&dir).unwrap();
         Self { dir }
     }
@@ -98,11 +98,11 @@ proptest! {
     fn bind_get(value in safe_text()) {
         let env = PropEnv::new("bind_get");
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             &format!(r#"<?bind var="title"?>{}<?/bind?><h1><?get id="title"?></h1>"#, value),
         );
 
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         let expected = format!("<h1>{}</h1>", value);
         prop_assert!(html.contains(&expected));
     }
@@ -112,12 +112,12 @@ proptest! {
         let content = if slot_content.is_empty() { "x".to_string() } else { slot_content };
         let env = PropEnv::new("component_slot");
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             &format!(r#"<?component id="card"?><article><?slot id="body"?>Default</?slot?></article></?component?>
 <?use id="card"?><?block slot="body"?><p>{}</p></?block?></?use?>"#, content),
         );
 
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         prop_assert!(html.contains("<article>"));
         let expected = format!("<p>{}</p>", content);
         prop_assert!(html.contains(&expected));
@@ -129,17 +129,17 @@ proptest! {
         let value = if value.is_empty() { "loaded".to_string() } else { value };
         let env = PropEnv::new("load_component_bind");
         env.write(
-            "components/card.hrml",
+            "components/card.xrml",
             r#"<?component id="card"?><article class="card"><?slot id="body"?>Default</?slot?></article></?component?>"#,
         );
         env.write(
-            "pages/test.hrml",
-            &format!(r#"<?load file="components/card.hrml"?>
+            "pages/test.xrml",
+            &format!(r#"<?load file="components/card.xrml"?>
 <?bind var="title"?>{}<?/bind?>
 <?use id="card"?><?block slot="body"?><h2><?get id="title"?></h2></?block?></?use?>"#, value),
         );
 
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         prop_assert!(html.contains("class=\"card\""));
         let expected = format!("<h2>{}</h2>", value);
         prop_assert!(html.contains(&expected));
@@ -151,21 +151,21 @@ proptest! {
         let value = if value.is_empty() { "Bound Title".to_string() } else { value };
         let env = PropEnv::new("child_bindings_component_use");
         env.write(
-            "components/card.hrml",
+            "components/card.xrml",
             r#"<?component id="card"?>
 <?bind var="title"/?>
 <?if cond="$title"?><h2><?get id="title"?></h2><?else?><h2>Missing</h2><?/if?>
 <?/component?>"#,
         );
         env.write(
-            "pages/test.hrml",
-            &format!(r#"<?load file="components/card.hrml"?>
+            "pages/test.xrml",
+            &format!(r#"<?load file="components/card.xrml"?>
 <?use id="card"?>
 <?bind var="title"?>{}<?/bind?>
 </?use?>"#, value),
         );
 
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         let expected = format!("<h2>{}</h2>", value);
         prop_assert!(html.contains(&expected));
         prop_assert!(!html.contains("<h2>Missing</h2>"));
@@ -175,10 +175,10 @@ proptest! {
     fn unknown_void_errors(name in "[a-z]{1,12}") {
         prop_assume!(!known_directive(&name));
         let env = PropEnv::new("unknown_void_error");
-        env.write("pages/test.hrml", &format!("<?{}?>", name));
+        env.write("pages/test.xrml", &format!("<?{}?>", name));
 
-        let error = env.render("pages/test.hrml").unwrap_err();
-        prop_assert!(error.contains("Unknown HRML directive"), "{}", error);
+        let error = env.render("pages/test.xrml").unwrap_err();
+        prop_assert!(error.contains("Unknown XRML directive"), "{}", error);
         prop_assert!(error.contains(&name), "{}", error);
     }
 
@@ -186,20 +186,20 @@ proptest! {
     fn unknown_elem_errors(name in "[a-z]{1,12}") {
         prop_assume!(!known_directive(&name));
         let env = PropEnv::new("unknown_elem_error");
-        env.write("pages/test.hrml", &format!("<?{0}?><span>X</span></?{0}?>", name));
+        env.write("pages/test.xrml", &format!("<?{0}?><span>X</span></?{0}?>", name));
 
-        let error = env.render("pages/test.hrml").unwrap_err();
-        prop_assert!(error.contains("Unknown HRML directive"), "{}", error);
+        let error = env.render("pages/test.xrml").unwrap_err();
+        prop_assert!(error.contains("Unknown XRML directive"), "{}", error);
         prop_assert!(error.contains(&name), "{}", error);
     }
 
     #[test]
     fn malformed_opener_errors(name in "[a-z]{1,12}") {
         let env = PropEnv::new("malformed_opener");
-        env.write("pages/test.hrml", &format!("<?{}", name));
+        env.write("pages/test.xrml", &format!("<?{}", name));
 
-        let err = env.render("pages/test.hrml").unwrap_err();
-        prop_assert!(err.contains("Unclosed HRML directive"));
+        let err = env.render("pages/test.xrml").unwrap_err();
+        prop_assert!(err.contains("Unclosed XRML directive"));
         prop_assert!(err.contains("error [parse]"));
     }
 
@@ -219,11 +219,11 @@ proptest! {
     fn render_deterministic(value in safe_text()) {
         let env = PropEnv::new("render_determinism");
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             &format!(r#"<?bind var="v"?>{}<?/bind?><p>$v</p>"#, value),
         );
-        let a = env.render("pages/test.hrml").unwrap();
-        let b = env.render("pages/test.hrml").unwrap();
+        let a = env.render("pages/test.xrml").unwrap();
+        let b = env.render("pages/test.xrml").unwrap();
         prop_assert_eq!(a, b);
     }
 
@@ -231,15 +231,15 @@ proptest! {
     fn dollar_sub_idempotent(value in "[a-zA-Z0-9 _.-]{1,20}") {
         let env = PropEnv::new("dollar_idempotent");
         env.write(
-            "pages/once.hrml",
+            "pages/once.xrml",
             &format!(r#"<?bind var="v"?>{}<?/bind?><p>$v</p>"#, value),
         );
-        let once = env.render("pages/once.hrml").unwrap();
+        let once = env.render("pages/once.xrml").unwrap();
         env.write(
-            "pages/twice.hrml",
+            "pages/twice.xrml",
             &format!("<p>{}</p>", value),
         );
-        let twice = env.render("pages/twice.hrml").unwrap();
+        let twice = env.render("pages/twice.xrml").unwrap();
         let want = format!("<p>{}</p>", value);
         prop_assert!(once.contains(&want), "missing {} in {}", want, once);
         prop_assert!(twice.contains(&want), "missing {} in {}", want, twice);
@@ -249,7 +249,7 @@ proptest! {
     fn nested_quote_rejected(var in "[a-z][a-z0-9_-]{0,8}") {
         let src = format!(r#"<a href="<?get id="{}"?>">x</a>"#, var);
         let err = xrml::template::Engine::parse_source(&src).unwrap_err().to_string();
-        prop_assert!(err.contains("Nested HRML directive") || err.contains("not allowed"),
+        prop_assert!(err.contains("Nested XRML directive") || err.contains("not allowed"),
             "expected nested-quote rejection, got: {}", err);
     }
 
@@ -257,10 +257,10 @@ proptest! {
     fn void_no_slash(src in r#"/[a-z]{1,10}\.png"#) {
         let env = PropEnv::new("html_void_slash");
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             &format!(r#"<img src="{}">"#, src),
         );
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         let want = format!(r#"<img src="{}">"#, src);
         prop_assert!(html.contains(&want), "want {} in {}", want, html);
         prop_assert!(!html.contains(&format!("{} />", src.trim_end_matches('"'))),
@@ -272,10 +272,10 @@ proptest! {
         prop_assume!(!is_html_void(&name));
         let env = PropEnv::new("self_close_slash");
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             &format!(r##"<svg><{} href="#x"/></svg>"##, name),
         );
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         let want = format!(r##"<{} href="#x" />"##, name);
         prop_assert!(html.contains(&want),
             "expected self-closing form, got: {}", html);
@@ -292,10 +292,10 @@ proptest! {
             );
         }
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             r#"<?data from="items" as="items"?><ul><?map over="items" as="i"?><li><?get id="i.name"?></li></?map?></ul>"#,
         );
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         let mut last_pos = 0;
         for v in &values {
             let needle = format!("<li>{}</li>", v);
@@ -313,8 +313,8 @@ proptest! {
         src.push_str("inner");
         for _ in 0..depth { src.push_str("</div>"); }
         let env = PropEnv::new("deep_nesting");
-        env.write("pages/test.hrml", &src);
-        let html = env.render("pages/test.hrml").unwrap();
+        env.write("pages/test.xrml", &src);
+        let html = env.render("pages/test.xrml").unwrap();
         prop_assert_eq!(html.matches("<div>").count(), depth);
         prop_assert_eq!(html.matches("</div>").count(), depth);
         prop_assert!(html.contains("inner"));
@@ -330,12 +330,12 @@ proptest! {
         let s1 = format!(r#"<div a="{}" b="{}" c="{}"></div>"#, a, b, c);
         let s2 = format!(r#"<div c="{}" a="{}" b="{}"></div>"#, c, a, b);
         let s3 = format!(r#"<div b="{}" c="{}" a="{}"></div>"#, b, c, a);
-        env.write("pages/p1.hrml", &s1);
-        env.write("pages/p2.hrml", &s2);
-        env.write("pages/p3.hrml", &s3);
-        let r1 = env.render("pages/p1.hrml").unwrap();
-        let r2 = env.render("pages/p2.hrml").unwrap();
-        let r3 = env.render("pages/p3.hrml").unwrap();
+        env.write("pages/p1.xrml", &s1);
+        env.write("pages/p2.xrml", &s2);
+        env.write("pages/p3.xrml", &s3);
+        let r1 = env.render("pages/p1.xrml").unwrap();
+        let r2 = env.render("pages/p2.xrml").unwrap();
+        let r3 = env.render("pages/p3.xrml").unwrap();
         prop_assert_eq!(strip_ws(&r1), strip_ws(&r2));
         prop_assert_eq!(strip_ws(&r2), strip_ws(&r3));
     }
@@ -345,18 +345,18 @@ proptest! {
         let env = PropEnv::new("ws_insens");
         let tight = format!("<div><p>{}</p></div>", text);
         let loose = format!("<div>\n  <p>{}</p>\n</div>", text);
-        env.write("pages/tight.hrml", &tight);
-        env.write("pages/loose.hrml", &loose);
-        let a = env.render("pages/tight.hrml").unwrap();
-        let b = env.render("pages/loose.hrml").unwrap();
+        env.write("pages/tight.xrml", &tight);
+        env.write("pages/loose.xrml", &loose);
+        let a = env.render("pages/tight.xrml").unwrap();
+        let b = env.render("pages/loose.xrml").unwrap();
         prop_assert_eq!(strip_inter_tag_ws(&a), strip_inter_tag_ws(&b));
     }
 
     #[test]
     fn render_wellformed(html_src in arb_well_formed_html()) {
         let env = PropEnv::new("wellformed");
-        env.write("pages/test.hrml", &html_src);
-        let html = match env.render("pages/test.hrml") {
+        env.write("pages/test.xrml", &html_src);
+        let html = match env.render("pages/test.xrml") {
             Ok(h) => h,
             Err(_) => return Ok(()),
         };
@@ -376,10 +376,10 @@ proptest! {
         let env = PropEnv::new("empty_map");
         fs::create_dir_all(env.dir.join("items")).unwrap();
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             r#"<?data from="items" as="items"?><ul><?map over="items" as="i"?><li><?get id="i.name"?></li></?map?></ul>"#,
         );
-        let html = env.render("pages/test.hrml").unwrap_or_default();
+        let html = env.render("pages/test.xrml").unwrap_or_default();
         prop_assert!(!html.contains("<li>"), "empty map should emit no <li>, got: {}", html);
     }
 
@@ -388,10 +388,10 @@ proptest! {
         let env = PropEnv::new("if_false");
         let marker = format!("IFMARKER{}", payload);
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             &format!(r#"<?if cond="$flag"?><p>{}</p><?/if?>"#, marker),
         );
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         prop_assert!(!html.contains(&marker),
             "if-false body leaked: marker={} html={}", marker, html);
     }
@@ -401,13 +401,13 @@ proptest! {
         prop_assume!(outer != inner);
         let env = PropEnv::new("bind_shadow");
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             &format!(
                 r#"<?bind var="x"?>{}<?/bind?><p>$x</p><?bind var="x"?>{}<?/bind?><p>$x</p>"#,
                 outer, inner,
             ),
         );
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         prop_assert!(html.contains(&format!("<p>{}</p>", outer)),
             "first bind not applied: {}", html);
         prop_assert!(html.contains(&format!("<p>{}</p>", inner)),
@@ -419,8 +419,8 @@ proptest! {
     #[test]
     fn special_chars_safe(text in r#"[a-zA-Z0-9 &<>/\-]{0,30}"#) {
         let env = PropEnv::new("special_chars");
-        env.write("pages/test.hrml", &format!("<p>{}</p>", text));
-        let _ = env.render("pages/test.hrml");
+        env.write("pages/test.xrml", &format!("<p>{}</p>", text));
+        let _ = env.render("pages/test.xrml");
     }
 
     #[test]
@@ -431,10 +431,10 @@ proptest! {
             &format!(r#"{{"name":"{}"}}"#, value),
         );
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             r#"<?data from="items" as="items"?><?map over="items" as="i"?><p>$i.name</p><?/map?>"#,
         );
-        let html = env.render("pages/test.hrml").unwrap();
+        let html = env.render("pages/test.xrml").unwrap();
         prop_assert!(html.contains(&format!("<p>{}</p>", value)),
             "dotted path failed: value={} html={}", value, html);
     }
@@ -443,12 +443,12 @@ proptest! {
     fn render_pure(value in safe_text()) {
         let env = PropEnv::new("render_pure");
         env.write(
-            "pages/test.hrml",
+            "pages/test.xrml",
             &format!(r#"<?bind var="v"?>{}<?/bind?><div><p>$v</p><p>$v</p><p>$v</p></div>"#, value),
         );
-        let a = env.render("pages/test.hrml").unwrap();
-        let b = env.render("pages/test.hrml").unwrap();
-        let c = env.render("pages/test.hrml").unwrap();
+        let a = env.render("pages/test.xrml").unwrap();
+        let b = env.render("pages/test.xrml").unwrap();
+        let c = env.render("pages/test.xrml").unwrap();
         prop_assert_eq!(&a, &b);
         prop_assert_eq!(&b, &c);
     }
@@ -570,7 +570,7 @@ fn count_tags(html: &str) -> std::collections::HashMap<String, (usize, usize)> {
     counts
 }
 
-/// Generates short, well-formed HTML fragments with optional HRML directives,
+/// Generates short, well-formed HTML fragments with optional XRML directives,
 /// for testing the no-raw-HTML invariant and the parser.
 fn arb_well_formed_html() -> impl Strategy<Value = String> {
     let leaf = prop_oneof![

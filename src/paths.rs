@@ -98,7 +98,7 @@ fn slugs_in(dir: &Path) -> Vec<String> {
     }
 }
 
-/// The `[param]` names of a page path, in order (`blog/[slug].hrml` → `["slug"]`).
+/// The `[param]` names of a page path, in order (`blog/[slug].xrml` → `["slug"]`).
 pub fn route_params(template_path: &str) -> Vec<String> {
     let mut params = Vec::new();
     let mut rest = template_path;
@@ -114,12 +114,12 @@ pub fn route_params(template_path: &str) -> Vec<String> {
 
 /// The output path for a rendered route: `pages/` and the extension dropped,
 /// each `[param]` substituted with its bound value, `.html` appended
-/// (`pages/blog/[slug].hrml` + {slug: intro} → `blog/intro.html`).
+/// (`pages/blog/[slug].xrml` + {slug: intro} → `blog/intro.html`).
 pub fn output_path(template_path: &str, binding: &Binding) -> String {
     let mut stem = template_path
         .strip_prefix("pages/")
         .unwrap_or(template_path)
-        .trim_end_matches(".hrml")
+        .trim_end_matches(".xrml")
         .to_string();
     for (param, value) in binding {
         stem = stem

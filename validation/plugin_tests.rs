@@ -17,8 +17,8 @@ use xrml::plugins::{self, TagKind};
 use xrml::project::Project;
 
 const FIXTURE_MANIFEST: &str = include_str!("fixtures/demo-plugin/plugin.toml");
-const FIXTURE_PAGE: &str = include_str!("fixtures/scope-project/templates/pages/index.hrml");
-const FIXTURE_COMPONENT: &str = include_str!("fixtures/demo-plugin/components/note-card.hrml");
+const FIXTURE_PAGE: &str = include_str!("fixtures/scope-project/templates/pages/index.xrml");
+const FIXTURE_COMPONENT: &str = include_str!("fixtures/demo-plugin/components/note-card.xrml");
 
 fn scratch(test_name: &str) -> PathBuf {
     let now = SystemTime::now()
@@ -106,9 +106,9 @@ fn builtin_operator_renders_with_state_and_escaping() {
     project.register_plugin_tags(&root).unwrap();
 
     // Outside any scope: no mode; the label is text, not markup.
-    project.add_file("pages/index.hrml".to_string(), "<?demo-badge label=\"a<b\"/>".to_string());
+    project.add_file("pages/index.xrml".to_string(), "<?demo-badge label=\"a<b\"/>".to_string());
     project.parse_all().unwrap();
-    let html = project.render("pages/index.hrml", &serde_json::json!({})).unwrap();
+    let html = project.render("pages/index.xrml", &serde_json::json!({})).unwrap();
     assert!(
         html.contains("<span class=\"usi-badge\" data-mode=\"\">a&lt;b</span>"),
         "handler output must be escaped and typed: {}",
@@ -221,16 +221,16 @@ fn fixture_plugin_templates_modes_and_page_render() {
     copy_dir(&demo_src, &demo_target);
     let config = Config::from_toml("[plugins]\ndemo = \"../demo-plugin\"\n").unwrap();
     let mut project = Project::new(config).with_base_path(&project_dir);
-    project.add_file("pages/index.hrml".to_string(), FIXTURE_PAGE.to_string());
+    project.add_file("pages/index.xrml".to_string(), FIXTURE_PAGE.to_string());
     project.register_plugin_tags(&project_dir).unwrap();
     project.load_plugin_templates(None).unwrap();
     project.parse_all().unwrap();
 
     // The plugin's component is in the map under the unmounted key.
-    assert!(project.get_file("components/note-card.hrml").is_some());
+    assert!(project.get_file("components/note-card.xrml").is_some());
 
     let html = project
-        .render("pages/index.hrml", &serde_json::json!({}))
+        .render("pages/index.xrml", &serde_json::json!({}))
         .expect("fixture page with two nested scopes must render");
 
     // Two nested scope roots. Attributes render in BTreeMap order, so the
@@ -274,11 +274,11 @@ fn scope_mode_reaches_operator_state() {
     let mut project = Project::new(config).with_base_path(&root);
     project.register_plugin_tags(&root).unwrap();
     project.add_file(
-        "pages/index.hrml".to_string(),
+        "pages/index.xrml".to_string(),
         "<?scope mode=\"corporate\"?><?demo-badge label=\"x\"/><?/scope?>".to_string(),
     );
     project.parse_all().unwrap();
-    let html = project.render("pages/index.hrml", &serde_json::json!({})).unwrap();
+    let html = project.render("pages/index.xrml", &serde_json::json!({})).unwrap();
     assert!(html.contains("data-mode=\"corporate\""), "{}", html);
 }
 
@@ -296,7 +296,7 @@ fn plugin_component_is_in_the_search_path() {
     project.register_plugin_tags(&root).unwrap();
     project.load_plugin_templates(None).unwrap();
     project.add_file(
-        "pages/index.hrml".to_string(),
+        "pages/index.xrml".to_string(),
         FIXTURE_COMPONENT_REPAGE.to_string(),
     );
     project.parse_all().unwrap();
@@ -307,7 +307,7 @@ fn plugin_component_is_in_the_search_path() {
         "plugin components must resolve: {:?}",
         undefined
     );
-    let html = project.render("pages/index.hrml", &serde_json::json!({})).unwrap();
+    let html = project.render("pages/index.xrml", &serde_json::json!({})).unwrap();
     assert!(html.contains("note-card"), "{}", html);
     // The component's own operator renders inside the component.
     assert!(html.contains("usi-note-info"), "{}", html);
@@ -328,16 +328,16 @@ fn site_component_overrides_plugin_component() {
     project.register_plugin_tags(&root).unwrap();
     // Site's own fork of note-card, loaded first.
     project.add_file(
-        "components/note-card.hrml".to_string(),
+        "components/note-card.xrml".to_string(),
         "<?component id=\"note-card\"?><div class=\"site-fork\">site</div><?/component?>".to_string(),
     );
     project.load_plugin_templates(None).unwrap();
     project.add_file(
-        "pages/index.hrml".to_string(),
+        "pages/index.xrml".to_string(),
         "<?use id=\"note-card\"?></?use?>".to_string(),
     );
     project.parse_all().unwrap();
-    let html = project.render("pages/index.hrml", &serde_json::json!({})).unwrap();
+    let html = project.render("pages/index.xrml", &serde_json::json!({})).unwrap();
     assert!(html.contains("site-fork"), "{}", html);
     assert!(!html.contains("note-card-label"), "{}", html);
 }
@@ -350,12 +350,12 @@ fn unknown_scope_mode_is_a_loud_error() {
     let config = Config::from_toml("").unwrap();
     let mut project = Project::new(config).with_base_path(&root);
     project.add_file(
-        "pages/index.hrml".to_string(),
+        "pages/index.xrml".to_string(),
         "<?scope mode=\"futurist\"?><p>x</p><?/scope?>".to_string(),
     );
     project.parse_all().unwrap();
     let err = project
-        .render("pages/index.hrml", &serde_json::json!({}))
+        .render("pages/index.xrml", &serde_json::json!({}))
         .unwrap_err();
     assert!(
         err.to_string().contains("not loaded"),
@@ -375,7 +375,7 @@ fn mode_qualified_token_references_rewrite() {
     let mut project = Project::new(config).with_base_path(&root);
     project.register_plugin_tags(&root).unwrap();
     project.add_file(
-        "pages/index.hrml".to_string(),
+        "pages/index.xrml".to_string(),
         concat!(
             "<?styles?>",
             "<?style?>\n.callout { color: functional.accent; }\n<?/style?>",
@@ -383,7 +383,7 @@ fn mode_qualified_token_references_rewrite() {
         ).to_string(),
     );
     project.parse_all().unwrap();
-    let html = project.render("pages/index.hrml", &serde_json::json!({})).unwrap();
+    let html = project.render("pages/index.xrml", &serde_json::json!({})).unwrap();
     assert!(
         html.contains("color: var(--functional-accent);"),
         "mode.role must rewrite to var(--mode-role): {}",

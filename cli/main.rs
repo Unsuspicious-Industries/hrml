@@ -22,7 +22,7 @@ struct PathCommandOptions {
 
 fn print_help() {
     println!(
-        "HRML - Hypertext Rust Markup Language v{}",
+        "XRML - Hypertext Rust Markup Language v{}",
         env!("CARGO_PKG_VERSION")
     );
     println!();
@@ -30,7 +30,7 @@ fn print_help() {
     println!("Usage: {bin} <command> [options]");
     println!();
     println!("Commands:");
-    println!("  new <name>          Create a new HRML project");
+    println!("  new <name>          Create a new XRML project");
     println!("  dev [path]          Run development server with auto-reload");
     println!("  serve [path]        Run production server from the project source");
     println!("  build [path]        Build static site for deployment");
@@ -140,7 +140,7 @@ async fn main() {
 
     match command.as_str() {
         "help" | "--help" | "-h" => print_help(),
-        "version" | "--version" | "-v" => println!("HRML {}", env!("CARGO_PKG_VERSION")),
+        "version" | "--version" | "-v" => println!("XRML {}", env!("CARGO_PKG_VERSION")),
         "new" => {
             if args.len() < 3 {
                 eprintln!("Error: Project name required");
@@ -149,7 +149,7 @@ async fn main() {
             }
 
             let name = &args[2];
-            println!("Creating new HRML project: {}", name);
+            println!("Creating new XRML project: {}", name);
             if let Err(e) = project::create_project(name) {
                 eprintln!("Error creating project: {}", e);
                 process::exit(1);

@@ -16,7 +16,7 @@ impl TestEnv {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("hrml_unit_{}_{}", name, now));
+        let dir = std::env::temp_dir().join(format!("xrml_unit_{}_{}", name, now));
         let _ = fs::create_dir_all(&dir);
         Self { dir }
     }

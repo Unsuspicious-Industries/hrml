@@ -25,7 +25,7 @@ fn default_static_path() -> String {
 }
 
 fn default_site_name() -> String {
-    "HRML App".to_string()
+    "XRML App".to_string()
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -181,8 +181,8 @@ impl Default for Config {
             templates_path: "templates".to_string(),
             endpoints_path: "endpoints".to_string(),
             static_path: "static".to_string(),
-            site_name: "HRML App".to_string(),
-            site_description: Some("A web application built with HRML".to_string()),
+            site_name: "XRML App".to_string(),
+            site_description: Some("A web application built with XRML".to_string()),
             favicon: None,
             site_url: None,
             globals: default_globals(),

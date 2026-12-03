@@ -8,17 +8,17 @@ fn setup_backend_dir(test_name: &str) -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let test_dir = format!("/tmp/hrml_test_backend_{}_{}", test_name, now);
+    let test_dir = format!("/tmp/xrml_test_backend_{}_{}", test_name, now);
     let _ = fs::remove_dir_all(&test_dir);
     fs::create_dir_all(format!("{}/api/todos", test_dir)).unwrap();
     test_dir
 }
 
 #[test]
-fn endpoint_hrml_template_supports_action_and_context() {
-    let dir = setup_backend_dir("hrml_action");
+fn endpoint_xrml_template_supports_action_and_context() {
+    let dir = setup_backend_dir("xrml_action");
     fs::write(
-        format!("{}/api/todos/create.hrml", dir),
+        format!("{}/api/todos/create.xrml", dir),
         "<div><?get id=\"action\"?>-<?get id=\"data.title\"?></div>",
     )
     .unwrap();
@@ -63,7 +63,7 @@ fn endpoint_missing_returns_error() {
 fn endpoint_flat_fallback_supports_module_action_files() {
     let dir = setup_backend_dir("flat_fallback");
     fs::write(
-        format!("{}/api/todos_publish.hrml", dir),
+        format!("{}/api/todos_publish.xrml", dir),
         "<div><?get id=\"action\"?>-<?get id=\"data.state\"?></div>",
     )
     .unwrap();

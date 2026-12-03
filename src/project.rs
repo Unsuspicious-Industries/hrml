@@ -541,7 +541,7 @@ impl Project {
         let nodes = self.resolve(path)?;
         let result = self.engine.render_nodes_from_tree(&nodes, data)?;
 
-        if std::env::var("HRML_DEBUG").is_ok() {
+        if std::env::var("XRML_DEBUG").is_ok() {
             let html = result.render();
             eprintln!(
                 "[DEBUG] render({:?}) → {} nodes → {} bytes",
@@ -583,7 +583,7 @@ impl Project {
     pub fn pages(&self) -> impl Iterator<Item = &str> {
         self.files
             .keys()
-            .filter(|p| p.ends_with(".hrml"))
+            .filter(|p| p.ends_with(".xrml"))
             .map(|s| s.as_str())
     }
 }
@@ -594,7 +594,7 @@ impl Default for Project {
     }
 }
 
-/// Every `.hrml` file under `dir`, recursively, sorted for determinism.
+/// Every `.xrml` file under `dir`, recursively, sorted for determinism.
 fn template_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
     let mut out = Vec::new();
     fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
@@ -605,7 +605,7 @@ fn template_files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
             let path = entry.path();
             if path.is_dir() {
                 walk(&path, out);
-            } else if path.extension().map(|e| e == "hrml").unwrap_or(false) {
+            } else if path.extension().map(|e| e == "xrml").unwrap_or(false) {
                 out.push(path);
             }
         }

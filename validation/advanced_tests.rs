@@ -7,11 +7,11 @@ proptest! {
     fn random_text_roundtrip(s in "[ -~]{0,200}") {
         // Ensure parser doesn't panic on random ascii text and roundtrips via render_fragment
         let tmp = tempfile::tempdir().unwrap();
-        let p = tmp.path().join("pages").join("r.hrml");
+        let p = tmp.path().join("pages").join("r.xrml");
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(&p, &s).unwrap();
         let engine = xrml::template::Engine::new(tmp.path().to_str().unwrap());
-        let _ = engine.render_fragment("pages/r.hrml", &serde_json::json!({}));
+        let _ = engine.render_fragment("pages/r.xrml", &serde_json::json!({}));
     }
 
     #[test]
@@ -27,11 +27,11 @@ proptest! {
         }
 
         let tmp = tempfile::tempdir().unwrap();
-        let p = tmp.path().join("pages").join("b.hrml");
+        let p = tmp.path().join("pages").join("b.xrml");
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(&p, &s).unwrap();
         let engine = xrml::template::Engine::new(tmp.path().to_str().unwrap());
-        let out = engine.render("pages/b.hrml", &serde_json::json!({})).unwrap();
+        let out = engine.render("pages/b.xrml", &serde_json::json!({})).unwrap();
         assert!(out.contains("content"));
     }
 }

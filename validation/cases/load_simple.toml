@@ -1,14 +1,14 @@
 name = "load_simple"
 type = "logic"
 xrml = '''
-<?load file="components/header.hrml"?>
+<?load file="components/header.xrml"?>
 '''
 expected = '''
 <header>H</header>
 '''
 
 [[files]]
-path = "components/header.hrml"
+path = "components/header.xrml"
 content = '''
 <header>H</header>
 '''

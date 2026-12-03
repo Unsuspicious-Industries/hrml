@@ -104,9 +104,9 @@
                     <?text?>Static Linear Untiful Tensors. A Rust crate for working with vectors and matrices with physical dimensions. Basically <code>uom</code> but in a vector space. Zero-runtime code, fully compile-time.<?/text?>
                 </?use?>
                 <?use id="card-cmp"?>
-                    <?href?>https://github.com/Unsuspicious-Industries/hrml</?href?>
+                    <?href?>https://github.com/Unsuspicious-Industries/xrml</?href?>
                     <?icon?>code<?/icon?>
-                    <?title?>HRML<?/title?>
+                    <?title?>XRML<?/title?>
                     <?text?>The markup language and framework used to build this website. A custom templating engine with component hoisting, MDX support, and static site generation.<?/text?>
                 </?use?>
                 <?use id="card-cmp"?>

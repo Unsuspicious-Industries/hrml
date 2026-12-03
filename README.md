@@ -1,16 +1,16 @@
 # XRML
 
-`xrml` is the Rust CLI for HRML sites: HTML-first templates, server-side
-rendering and filesystem endpoint templates. HRML names the templating language; XRML names
+`xrml` is the Rust CLI for XRML sites: HTML-first templates, server-side
+rendering and filesystem endpoint templates. XRML names the templating language; XRML names
 the executable. The CLI reads `xrml.toml`.
 
 ## Run from Nix
 
 ```sh
-nix run github:Unsuspicious-Industries/hrml -- --help
-nix run github:Unsuspicious-Industries/hrml -- new myapp
+nix run github:Unsuspicious-Industries/xrml -- --help
+nix run github:Unsuspicious-Industries/xrml -- new myapp
 cd myapp
-nix run github:Unsuspicious-Industries/hrml -- dev
+nix run github:Unsuspicious-Industries/xrml -- dev
 ```
 
 The flake's default app and `packages.x86_64-linux.xrml` select the same
@@ -18,7 +18,7 @@ The flake's default app and `packages.x86_64-linux.xrml` select the same
 when selecting the source for an experiment or deployment.
 
 From a source checkout, `cargo build --release` produces
-`target/release/xrml`, not `target/release/hrml`.
+`target/release/xrml`, not `target/release/xrml`.
 
 ## Commands
 
@@ -46,15 +46,15 @@ Named SQLite queries read a published public extract at runtime; see the
 myapp/
 ├── xrml.toml
 ├── templates/
-│   ├── layouts/base.hrml
+│   ├── layouts/base.xrml
 │   ├── components/
-│   └── pages/index.hrml
+│   └── pages/index.xrml
 ├── endpoints/api/
 └── static/
 ```
 
 [spec.md](spec.md) is the authoritative description of configuration,
-templates, routing and rendering behavior. Endpoints render HRML templates or
+templates, routing and rendering behavior. Endpoints render XRML templates or
 return file content; they do not execute Python. Keep those contracts there
 rather than repeating them in installation instructions.
 

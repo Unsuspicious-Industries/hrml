@@ -1,4 +1,4 @@
-//! The HRML template engine - an algebraically closed evaluator for the
+//! The XRML template engine - an algebraically closed evaluator for the
 //! directive language.
 //!
 //! # Design references
@@ -53,7 +53,7 @@
 //!   The `M` monad models scope/context as an effect.
 //!
 //! - **Swierstra, Wouter** (2008). "Data types à la carte". *Journal of
-//!   Functional Programming* 18(4):423–436.  Each HRML directive (`<?data?>`,
+//!   Functional Programming* 18(4):423–436.  Each XRML directive (`<?data?>`,
 //!   `<?map?>`, `<?filter?>`, `<?sort?>`, …) is a *signature functor*.
 //!   Directives compose via the **coproduct** `⊕` of functors, yielding a
 //!   modular syntax tree extensible without modifying existing cases.
@@ -302,7 +302,7 @@ impl StyleIndex {
     }
 }
 
-/// Recursively list `.hrml` files under `dir`, sorted by path so the
+/// Recursively list `.xrml` files under `dir`, sorted by path so the
 /// resulting component-registration order is deterministic.
 fn template_files_under(dir: &std::path::Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
@@ -313,7 +313,7 @@ fn template_files_under(dir: &std::path::Path) -> Vec<PathBuf> {
                 out.extend(template_files_under(&path));
             } else if path
                 .extension()
-                .map(|e| e == "hrml")
+                .map(|e| e == "xrml")
                 .unwrap_or(false)
             {
                 out.push(path);
@@ -414,7 +414,7 @@ impl Engine {
     pub fn new(base_path: &str) -> Self {
         Self {
             base_path: PathBuf::from(base_path),
-            site_name: "HRML App".to_string(),
+            site_name: "XRML App".to_string(),
             site_description: None,
             favicon: None,
             site_url: None,
@@ -607,7 +607,7 @@ impl Engine {
         source: &str,
         template_path: Option<&str>,
     ) -> TemplateResult<TemplateAst> {
-        let path = template_path.unwrap_or("inline.hrml");
+        let path = template_path.unwrap_or("inline.xrml");
         let nodes = parse_with_extension(source, path)?;
         Ok(TemplateAst { nodes })
     }
@@ -1022,7 +1022,7 @@ impl Engine {
                         let target_class = attrs
                             .get("class")
                             .cloned()
-                            .unwrap_or_else(|| "hrml-wasm-window".to_string());
+                            .unwrap_or_else(|| "xrml-wasm-window".to_string());
                         let props = attrs
                             .get("props")
                             .cloned()
@@ -1096,7 +1096,7 @@ impl Engine {
                     }
                     _ => Err(TemplateError::code(
                         TemplateErrorPhase::Render,
-                        format!("Unknown HRML directive '{name}'"),
+                        format!("Unknown XRML directive '{name}'"),
                     )
                     .with_template_path(template_path)
                     .with_directive(name)),
@@ -1228,7 +1228,7 @@ impl Engine {
                     }
                     _ => Err(TemplateError::code(
                         TemplateErrorPhase::Render,
-                        format!("Unknown HRML directive '{name}'"),
+                        format!("Unknown XRML directive '{name}'"),
                     )
                     .with_template_path(template_path)
                     .with_directive(name)),
@@ -1798,7 +1798,7 @@ impl Engine {
         );
         head.push(
             ONode::content(oxml_tags::SCRIPT)
-                .attr("src", "/hrml.js")
+                .attr("src", "/xrml.js")
                 .build(),
         );
 
@@ -2148,11 +2148,11 @@ mod unknown_directive_tests {
     use serde_json::Value;
 
     #[test]
-    fn unknown_hrml_directive_is_an_error() {
+    fn unknown_xrml_directive_is_an_error() {
         let error = Engine::new(".")
-            .render_content_fragment("<?mystery?>", "unknown.hrml", &Value::Null)
+            .render_content_fragment("<?mystery?>", "unknown.xrml", &Value::Null)
             .unwrap_err();
-        assert!(error.to_string().contains("Unknown HRML directive 'mystery'"));
+        assert!(error.to_string().contains("Unknown XRML directive 'mystery'"));
     }
 }
 

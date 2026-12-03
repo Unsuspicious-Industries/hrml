@@ -1,4 +1,4 @@
-// HRML Security
+// XRML Security
 //
 // Unix philosophy: simple, composable security primitives.
 // No frameworks, no magic. Just functions that do one thing.

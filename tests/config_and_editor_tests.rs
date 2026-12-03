@@ -9,7 +9,7 @@ fn temp_dir(prefix: &str) -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = format!("/tmp/hrml_config_editor_tests_{}_{}", prefix, now);
+    let dir = format!("/tmp/xrml_config_editor_tests_{}_{}", prefix, now);
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -55,7 +55,7 @@ fn template_context_exposes_site_url_and_nested_globals() {
     let dir = temp_dir("template_context");
     fs::create_dir_all(format!("{}/pages", dir)).unwrap();
     fs::write(
-        format!("{}/pages/index.hrml", dir),
+        format!("{}/pages/index.xrml", dir),
         r#"<a href="$site_url/docs">Docs</a>
 <p><?get id="globals.background.variant"?></p>
 <p><?get id="globals.background.gap"?></p>"#,
@@ -72,7 +72,7 @@ fn template_context_exposes_site_url_and_nested_globals() {
         }));
 
     let html = engine
-        .render_fragment("pages/index.hrml", &json!({}))
+        .render_fragment("pages/index.xrml", &json!({}))
         .unwrap();
     assert!(html.contains("<a href=\"https://example.test/docs\">Docs</a>"));
     assert!(html.contains("<p>constellation</p>"));
@@ -84,14 +84,14 @@ fn template_wasm_props_support_reusable_background_variants() {
     let dir = temp_dir("wasm_variants");
     fs::create_dir_all(format!("{}/pages", dir)).unwrap();
     fs::write(
-        format!("{}/pages/index.hrml", dir),
+        format!("{}/pages/index.xrml", dir),
         r#"<?wasm module="/assets/js/geogrid.mjs" export="mount" props='{"variant":"constellation","gap":92}'?>"#,
     )
     .unwrap();
 
     let engine = Engine::new(&dir);
     let html = engine
-        .render_fragment("pages/index.hrml", &json!({}))
+        .render_fragment("pages/index.xrml", &json!({}))
         .unwrap();
     assert!(html.contains("data-wasm-module=\"/assets/js/geogrid.mjs\""));
     assert!(html.contains("&quot;variant&quot;:&quot;constellation&quot;"));
@@ -105,19 +105,19 @@ fn vscode_extension_contributes_html_injection_grammar() {
     let grammars = package["contributes"]["grammars"].as_array().unwrap();
 
     assert!(grammars.iter().any(|grammar| {
-        grammar["scopeName"] == json!("text.html.hrml.injection")
-            && grammar["path"] == json!("./syntaxes/hrml-html-injection.tmLanguage.json")
+        grammar["scopeName"] == json!("text.html.xrml.injection")
+            && grammar["path"] == json!("./syntaxes/xrml-html-injection.tmLanguage.json")
     }));
 }
 
 #[test]
 fn vscode_html_injection_targets_standard_html_scope() {
     let grammar: Value = serde_json::from_str(
-        &fs::read_to_string("vscode/syntaxes/hrml-html-injection.tmLanguage.json").unwrap(),
+        &fs::read_to_string("vscode/syntaxes/xrml-html-injection.tmLanguage.json").unwrap(),
     )
     .unwrap();
 
-    assert_eq!(grammar["scopeName"], json!("text.html.hrml.injection"));
+    assert_eq!(grammar["scopeName"], json!("text.html.xrml.injection"));
     assert_eq!(grammar["injectionSelector"], json!("L:text.html.basic"));
     assert!(grammar["patterns"].as_array().unwrap().len() >= 2);
 }
