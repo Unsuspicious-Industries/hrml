@@ -2,7 +2,7 @@ use crate::palette::{scan_static_dir, Palette};
 use crate::validation;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use xrml::{assets, config::Config, project::Project, router};
 
 pub fn create_project(name: &str) -> io::Result<()> {
@@ -41,13 +41,32 @@ pub(crate) fn load_project_config(path: &Path, palette: Option<&Palette>) -> Res
     Config::from_toml(&content).map_err(|e| format!("Failed to load config: {}", e))
 }
 
-pub fn load_project(path: &Path, palette: Option<&Palette>) -> Result<Project, String> {
+pub fn load_project_with_plugins(
+    path: &Path,
+    palette: Option<&Palette>,
+    plugin_dirs: &[PathBuf],
+) -> Result<Project, String> {
     let config = load_project_config(path, palette)?;
+    let mut config = config;
+    for dir in plugin_dirs {
+        let dir_name = dir
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        if config.plugins.contains_key(&dir_name) {
+            return Err(format!(
+                "duplicate plugin `{}` (from --plugin {})",
+                dir_name,
+                dir.display()
+            ));
+        }
+        config.plugins.insert(dir_name, dir.clone());
+    }
     let templates_path = path.join(&config.templates_path);
 
     let mut project = Project::new(config).with_base_path(path);
     load_dir_into_project(&mut project, &templates_path, &templates_path, palette)?;
-
+    project.register_plugin_tags(path)?;
     Ok(project)
 }
 
@@ -153,8 +172,27 @@ pub(crate) fn validate_project(path: &Path, palette: Option<&Palette>) -> Result
     Ok(())
 }
 
-pub fn check_project(path: &Path, palette: Option<&Palette>) -> Result<(), String> {
+pub fn check_project(
+    path: &Path,
+    palette: Option<&Palette>,
+    plugin_dirs: &[PathBuf],
+) -> Result<(), String> {
     let config = load_project_config(path, palette)?;
+    let mut config = config;
+    for dir in plugin_dirs {
+        let dir_name = dir
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        if config.plugins.contains_key(&dir_name) {
+            return Err(format!(
+                "duplicate plugin `{}` (from --plugin {})",
+                dir_name,
+                dir.display()
+            ));
+        }
+        config.plugins.insert(dir_name, dir.clone());
+    }
     let templates_path = path.join(&config.templates_path);
 
     if !templates_path.exists() {
@@ -173,6 +211,7 @@ pub fn check_project(path: &Path, palette: Option<&Palette>) -> Result<(), Strin
 
     let mut project = Project::new(config.clone()).with_base_path(path);
     load_dir_into_project(&mut project, &templates_path, &templates_path, palette)?;
+    project.register_plugin_tags(path)?;
     project.parse_all().map_err(|e| e.to_string())?;
 
     let mut errors = 0;

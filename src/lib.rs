@@ -6,6 +6,7 @@ pub mod generate;
 pub mod lint;
 pub mod oxml;
 pub mod paths;
+pub mod plugins;
 pub mod project;
 pub mod router;
 pub mod security;

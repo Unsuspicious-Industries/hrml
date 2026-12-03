@@ -1,7 +1,7 @@
 use crate::{
     ast_log,
     palette::{scan_static_dir, Palette},
-    project::{load_project, validate_project},
+    project::{load_project_with_plugins, validate_project},
 };
 use axum::{
     body::Body,
@@ -32,6 +32,7 @@ struct AppState {
     templates_path: Arc<PathBuf>,
     static_namespace: Arc<String>,
     palette: Option<Arc<Palette>>,
+    plugin_dirs: Arc<Vec<PathBuf>>,
 }
 
 #[derive(Clone)]
@@ -45,8 +46,9 @@ pub async fn run_dev(
     palette: Option<&Palette>,
     log_ast: bool,
     debug: bool,
+    plugin_dirs: &[PathBuf],
 ) -> Result<(), String> {
-    serve_app(project_path, palette, None, None, log_ast, debug, true).await
+    serve_app(project_path, palette, None, None, log_ast, debug, true, plugin_dirs).await
 }
 
 pub async fn run_serve(
@@ -55,8 +57,9 @@ pub async fn run_serve(
     host: Option<String>,
     port: Option<u16>,
     log_ast: bool,
+    plugin_dirs: &[PathBuf],
 ) -> Result<(), String> {
-    serve_app(project_path, palette, host, port, log_ast, false, false).await
+    serve_app(project_path, palette, host, port, log_ast, false, false, plugin_dirs).await
 }
 
 async fn serve_app(
@@ -67,13 +70,14 @@ async fn serve_app(
     log_ast: bool,
     debug: bool,
     dev: bool,
+    plugin_dirs: &[PathBuf],
 ) -> Result<(), String> {
     if debug {
         std::env::set_var("HRML_DEBUG", "1");
     }
     validate_project(project_path, palette)?;
 
-    let mut project = load_project(project_path, palette)?;
+    let mut project = load_project_with_plugins(project_path, palette, plugin_dirs)?;
 
     if log_ast {
         ast_log::write_ast_log(project_path, &project.config)?;
@@ -106,6 +110,7 @@ async fn serve_app(
         templates_path: Arc::new(project_path.join("templates")),
         static_namespace,
         palette: palette.map(|palette| Arc::new(palette.clone())),
+        plugin_dirs: Arc::new(plugin_dirs.to_vec()),
     };
 
     let state_for_watcher = state.clone();
@@ -247,7 +252,8 @@ fn is_relevant_change(event: &Event) -> bool {
 
 fn reload_project(project_path: &Path, state: &AppState) -> Result<bool, String> {
     let palette = state.palette.as_ref().map(|palette| palette.as_ref());
-    let mut new_project = load_project(project_path, palette)?;
+    let mut new_project =
+        load_project_with_plugins(project_path, palette, &state.plugin_dirs)?;
     new_project.parse_all().map_err(|e| e.to_string())?;
     validate_index_render(&new_project)?;
 

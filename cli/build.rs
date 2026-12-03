@@ -1,8 +1,8 @@
 use crate::ast_log;
 use crate::palette::{scan_static_dir, Palette};
-use crate::project::load_project;
+use crate::project::load_project_with_plugins;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use xrml::paths;
 
 pub fn build_site(
@@ -10,8 +10,9 @@ pub fn build_site(
     log_ast: bool,
     palette: Option<&Palette>,
     query_fixtures: bool,
+    plugin_dirs: &[PathBuf],
 ) -> Result<(), String> {
-    let mut project = load_project(project_path, palette)?;
+    let mut project = load_project_with_plugins(project_path, palette, plugin_dirs)?;
     if !project.config.queries.is_empty() && !query_fixtures {
         return Err("Static builds with [queries.*] require explicit --query-fixtures".to_string());
     }

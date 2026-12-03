@@ -85,6 +85,36 @@ impl Project {
         self
     }
 
+    /// Load every plugin listed in `config.plugins` (paths resolved against
+    /// `project_root`) and register the tags it declares with the engine's
+    /// `TagRegistry`. Registration only makes a tag *known* — a declared tag
+    /// renders as empty until real handlers arrive in a later phase — so no
+    /// existing render output changes. Failure is loud: a manifest with a
+    /// schema we do not understand, an `xrml` range excluding this binary,
+    /// or a `name` not matching its key stops the build.
+    pub fn register_plugin_tags(&mut self, project_root: &std::path::Path) -> Result<(), String> {
+        for (name, path) in &self.config.plugins {
+            let dir = if path.is_absolute() {
+                path.clone()
+            } else {
+                project_root.join(path)
+            };
+            let manifest = crate::plugins::load_plugin(name, &dir)?;
+            for tag in &manifest.tags {
+                match tag.kind {
+                    crate::plugins::TagKind::Void => {
+                        self.engine.register_void_tag(&tag.name, |_attrs| Ok(String::new()));
+                    }
+                    crate::plugins::TagKind::Block => {
+                        self.engine
+                            .register_block_tag(&tag.name, |_attrs, _inner| Ok(String::new()));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn with_query_fixtures_only(mut self) -> Self {
         self.engine = self.engine.with_query_fixtures_only();
         self

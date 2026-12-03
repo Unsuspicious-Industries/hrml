@@ -27,6 +27,10 @@ name = "unit_tests"
 path = "validation/unit_tests.rs"
 
 [[test]]
+name = "plugin_tests"
+path = "validation/plugin_tests.rs"
+
+[[test]]
 name = "prop_tests"
 path = "validation/prop/mod.rs"
 
